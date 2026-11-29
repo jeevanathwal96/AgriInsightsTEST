@@ -1415,6 +1415,8 @@
         selectAll(() => client().from('coop_accounts').select('*').eq('farm_id', farmId).order('created_at'))
       ]);
       for (const r of [l, o, c]) if (r.error) throw r.error;
+      /* -530: remember the rows the server holds, so a save sends only the facilities that changed (it re-sent all three sets) */
+      _srvNote('loans', l.data); _srvNote('overdrafts', o.data); _srvNote('coop_accounts', c.data);
       const out = { loans: [], overdrafts: [], coopAccounts: [], archived: [] };
       (l.data || []).forEach(function (r) { var m = loanFromDb(r); if (r.archived) { m._kind = 'loan'; m.archived = true; out.archived.push(m); } else out.loans.push(m); });
       (o.data || []).forEach(function (r) { var m = odFromDb(r); if (r.archived) { m._kind = 'overdraft'; m.archived = true; out.archived.push(m); } else out.overdrafts.push(m); });
@@ -1908,9 +1910,11 @@
       });
       const oRows = oList.map(function (o) { return Object.assign({ farm_id: fid }, odToDb(o)); });
       const cRows = cList.map(function (o) { return Object.assign({ farm_id: fid }, coopToDb(o)); });
-      if (lRows.length) { const e = (await client().from('loans').upsert(lRows, { onConflict: 'farm_id,local_id' })).error; if (e) throw e; }
-      if (oRows.length) { const e = (await client().from('overdrafts').upsert(oRows, { onConflict: 'farm_id,local_id' })).error; if (e) throw e; }
-      if (cRows.length) { const e = (await client().from('coop_accounts').upsert(cRows, { onConflict: 'farm_id,local_id' })).error; if (e) throw e; }
+      /* -530: only the rows that differ from the server's copy (none at all when only another set changed) */
+      const lSend = _gridChanged('loans', lRows), oSend = _gridChanged('overdrafts', oRows), cSend = _gridChanged('coop_accounts', cRows);
+      if (lSend.length) { const e = (await client().from('loans').upsert(lSend, { onConflict: 'farm_id,local_id' })).error; if (e) throw e; _srvWrote('loans', lSend); }
+      if (oSend.length) { const e = (await client().from('overdrafts').upsert(oSend, { onConflict: 'farm_id,local_id' })).error; if (e) throw e; _srvWrote('overdrafts', oSend); }
+      if (cSend.length) { const e = (await client().from('coop_accounts').upsert(cSend, { onConflict: 'farm_id,local_id' })).error; if (e) throw e; _srvWrote('coop_accounts', cSend); }
       _loanSnap = snap;
       return true;
     },
@@ -2401,7 +2405,7 @@
     try{ if(areas.livestock && g.ST_LS) _lsSnap=_lsSnapOf(g.ST_LS); }catch(e){}
     try{ if(areas.crops && g.ST_CROP){ _cropSnap=_cropSnapOf(g.ST_CROP); _cropCfgSnap=_cropCfgSnapOf(g.ST_CROP); } }catch(e){}
     try{ if(areas.orchard && g.ST_FRUIT){ _orSnap=_orSnapOf(g.ST_FRUIT); _orCfgSnap=_orCfgSnapOf(g.ST_FRUIT); } }catch(e){}
-    try{ if(areas.workers && g.ST_WORK) _wkSnap=_wkSnapOf(g.ST_WORK); }catch(e){}
+    try{ if(areas.workers && g.ST_WORK){ _wkSnap=_wkSnapOf(g.ST_WORK); var _fid=farm.active(); if(_fid){ var _P=_wkPartsOf(g.ST_WORK,_fid); _wkPart={}; Object.keys(_P).forEach(function(k){ _wkPart[k]=_P[k].j; }); } } }catch(e){}
     /* -530: the other savers that keep a "last saved" memory - loans (renderLoans saves on every draw), fuel, rain, documents
        and the filing rules - so their first draw or toggle after a load writes nothing either. */
     try{ if(areas.loans && g.ST_LOANS){ var _ls=g.ST_LOANS; _loanSnap=JSON.stringify({ l: _ls.loans, o: _ls.overdrafts, c: _ls.coopAccounts, a: _ls.archived, cf: _ls.confirmed }); } }catch(e){}
@@ -3102,6 +3106,13 @@
   };
 
   var _wkSnap=null;
+  /* -530: what each part of the workers' data last sent (JSON of its rows) */
+  var _wkPart={};
+  function _wkPartsOf(stw,fid){ var mk=function(rows){ return { rows:rows, j:JSON.stringify(rows) }; };
+    return { sett:mk(wkSettToDb(stw,fid)), workers:mk((stw.workers||[]).map(function(w){return wkrToDb(w,fid);})),
+             ledger:mk(wkLedgerRows(stw,fid)), leave:mk(wkLeaveRows(stw,fid)), docs:mk(wkDocRows(stw,fid)),
+             payroll:mk(wkPayrollRows(stw,fid)), runs:mk((stw.payRuns||[]).map(function(r){return payRunToDb(r,fid);})),
+             applied:mk(payAppliedRows(stw,fid)), slips:mk((stw.payslips||[]).map(function(p){return payslipToDb(p,fid);})) }; }
   const workersSave = {
     apply: wkSettApply,
     async saveAll(stw){
@@ -3109,29 +3120,32 @@
       const fid=farm.active(); if(!fid) return;
       const snap=_wkSnapOf(stw);
       if(snap===_wkSnap) return;
-      { const e=(await client().from('worker_settings').upsert(wkSettToDb(stw,fid),{onConflict:'farm_id'})).error; if(e) throw e; }
-      var ws=(stw.workers||[]);
-      if(ws.length){ const e=(await client().from('workers').upsert(ws.map(function(w){return wkrToDb(w,fid);}),{onConflict:'farm_id,local_id'})).error; if(e) throw e; }
-      var lgR=wkLedgerRows(stw,fid);      { const e=await replaceAllRows('worker_ledger',fid,lgR); if(e) throw e; }
-      var lvR=wkLeaveRows(stw,fid);      { const e=await replaceAllRows('worker_leave_log',fid,lvR); if(e) throw e; }
-      var dcR=wkDocRows(stw,fid);      { const e=await replaceAllRows('worker_docs',fid,dcR); if(e) throw e; }
-      var peR=wkPayrollRows(stw,fid); if(peR.length){ const e=(await client().from('payroll_entries').upsert(peR,{onConflict:'farm_id,period_label,worker_local_id'})).error; if(e) throw e; }
-      var prR=(stw.payRuns||[]).map(function(r){return payRunToDb(r,fid);}); if(prR.length){ const e=(await client().from('pay_runs').upsert(prR,{onConflict:'farm_id,local_id'})).error; if(e) throw e; }
-      var paR=payAppliedRows(stw,fid);      { const e=await replaceAllRows('pay_run_applied',fid,paR); if(e) throw e; }
+      /* -530: one change writes only what it changed. Each part of the workers' data remembers what it last sent (and, after a
+         load, what the server holds - markLoaded); a part that is the same is not sent, and the tables kept row by row
+         (workers, pay runs, payroll entries) send only the rows that differ. */
+      var P=_wkPartsOf(stw,fid), same=function(k){ return _wkPart[k]!=null && _wkPart[k]===P[k].j; };
+      if(!same('sett')){ const e=(await client().from('worker_settings').upsert(P.sett.rows,{onConflict:'farm_id'})).error; if(e) throw e; _wkPart.sett=P.sett.j; }
+      if(!same('workers')){ var wsS=_gridChanged('workers', P.workers.rows); if(wsS.length){ const e=(await client().from('workers').upsert(wsS,{onConflict:'farm_id,local_id'})).error; if(e) throw e; } _wkPart.workers=P.workers.j; }
+      if(!same('ledger')){ const e=await replaceAllRows('worker_ledger',fid,P.ledger.rows); if(e) throw e; _wkPart.ledger=P.ledger.j; }
+      if(!same('leave')){ const e=await replaceAllRows('worker_leave_log',fid,P.leave.rows); if(e) throw e; _wkPart.leave=P.leave.j; }
+      if(!same('docs')){ const e=await replaceAllRows('worker_docs',fid,P.docs.rows); if(e) throw e; _wkPart.docs=P.docs.j; }
+      if(!same('payroll')){ var peS=_gridChanged('payroll_entries', P.payroll.rows); if(peS.length){ const e=(await client().from('payroll_entries').upsert(peS,{onConflict:'farm_id,period_label,worker_local_id'})).error; if(e) throw e; } _wkPart.payroll=P.payroll.j; }
+      if(!same('runs')){ var prS=_gridChanged('pay_runs', P.runs.rows); if(prS.length){ const e=(await client().from('pay_runs').upsert(prS,{onConflict:'farm_id,local_id'})).error; if(e) throw e; } _wkPart.runs=P.runs.j; }
+      if(!same('applied')){ const e=await replaceAllRows('pay_run_applied',fid,P.applied.rows); if(e) throw e; _wkPart.applied=P.applied.j; }
       /* Upsert only, never a prune: a kept payslip is a record that was handed to a worker. */
-      if(CAN_PAYSLIPS && (stw.payslips||[]).length){
-        const e=(await client().from('payslips').upsert(stw.payslips.map(function(p){return payslipToDb(p,fid);}),{onConflict:'farm_id,local_id'})).error; if(e) throw e; }
+      if(CAN_PAYSLIPS && P.slips.rows.length && !same('slips')){
+        const e=(await client().from('payslips').upsert(P.slips.rows,{onConflict:'farm_id,local_id'})).error; if(e) throw e; _wkPart.slips=P.slips.j; }
       _wkSnap=snap;
       return true;
     },
     async removePayRun(localId){
-      const fid=farm.active(); if(!fid||localId==null) return;
+      const fid=farm.active(); if(!fid||localId==null) return; _wkPart={};
       { const e=(await client().from('pay_run_applied').delete().eq('farm_id',fid).eq('run_local_id',String(localId))).error; if(e) throw e; }
       { const e=(await client().from('pay_runs').delete().eq('farm_id',fid).eq('local_id',String(localId))).error; if(e) throw e; }
       _wkSnap=null; return true;
     },
     async removeWorker(localId){
-      const fid=farm.active(); if(!fid||localId==null) return;
+      const fid=farm.active(); if(!fid||localId==null) return; _wkPart={};
       const wl=String(localId);
       { const e=(await client().from('worker_ledger').delete().eq('farm_id',fid).eq('worker_local_id',wl)).error; if(e) throw e; }
       { const e=(await client().from('worker_leave_log').delete().eq('farm_id',fid).eq('worker_local_id',wl)).error; if(e) throw e; }
