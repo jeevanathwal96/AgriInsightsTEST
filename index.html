@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
-<meta name="ai-build" content="2026-11-29-527"/>
+<meta name="ai-build" content="2026-11-29-528"/>
 <title>AgriInsights — Making Farm Finances Simple</title>
 <meta name="description" content="AgriInsights — making farm finances simple for South African farmers. Track expenses, plan crops, manage SARS records and stay profitable across English and Afrikaans."/>
 <meta name="theme-color" content="#1B4332"/>
@@ -8736,7 +8736,7 @@ body.ob5-ckfull #page-tour-fixed{display:none !important}
         <div class="form-step" id="ai-step2">2. Sale details</div>
         <div class="fg2">
           <div><label id="ai-desc-lbl">Description</label><input id="ai-desc" oninput="updateSaleSummary()"/><div id="ai-desc-hint" style="font-size:12px;color:var(--t3);margin-top:3px"></div></div>
-          <div><label>Date of Sale</label><input id="ai-date" type="date" oninput="updateSaleSummary()"/></div>
+          <div><label>Date of Sale</label><input id="ai-date" type="date" data-today oninput="updateSaleSummary()"/></div>
         </div>
         <div style="margin-bottom:12px"><label id="ai-cust-lbl">Customer / Buyer (optional)</label><input id="ai-cust" placeholder="Customer name"/></div>
         
@@ -9011,7 +9011,7 @@ body.ob5-ckfull #page-tour-fixed{display:none !important}
           <select id="ae-cat-more" onchange="aeMorePick(this.value)" style="width:100%;padding:10px;border:1.5px solid var(--br);border-radius:var(--rs);font-size:13px;color:var(--t1);background:#fff"></select>
         </div>
         <div class="form-step">2. Expense details</div>
-        <div class="fg2"><div><label>Description</label><input id="ae-desc" placeholder="e.g. Urea Fertiliser (2 ton)" oninput="updateExpSummary()"/></div><div><label>Date Paid</label><input id="ae-date" type="date" oninput="updateExpSummary()"/></div></div>
+        <div class="fg2"><div><label>Description</label><input id="ae-desc" placeholder="e.g. Urea Fertiliser (2 ton)" oninput="updateExpSummary()"/></div><div><label>Date Paid</label><input id="ae-date" data-today type="date" oninput="updateExpSummary()"/></div></div>
         <div style="margin-bottom:12px"><label>Supplier / Payee (optional)</label><input id="ae-supplier" placeholder="Supplier name"/></div>
         <div style="margin-bottom:12px"><label>For which enterprise? (optional) <span id="ae-ent-badge" style="display:none"></span></label><select id="ae-ent" onchange="ST._aeEntManual=true;_entBadgeSet('ae-ent-badge','none')"><option value="">Whole farm</option></select><div id="ae-ent-hint" style="font-size:12px;color:var(--t4);margin-top:4px">Leave on &ldquo;Whole farm&rdquo; for shared costs like diesel. <span style="color:var(--gm);cursor:pointer;font-weight:700" onclick="nav('livestock')">Other animals not listed? Add them in Livestock first.</span></div></div>
         <div class="fg3">
@@ -9924,7 +9924,7 @@ body.ob5-ckfull #page-tour-fixed{display:none !important}
         <div style="font-size:12px;color:var(--t3);margin:5px 0 0;line-height:1.45">Record it here rather than deleting it. It still changes this year&rsquo;s tax, and the asset&rsquo;s history has to stay on the register.</div>
         <div id="ast-gone-fields" style="display:none;margin-top:11px">
           <div class="fg2" style="margin-bottom:10px">
-            <div><label>Date it left the farm</label><input id="ast-gone-date" type="date" onchange="astGonePreview()"/></div>
+            <div><label>Date it left the farm</label><input data-today="open" id="ast-gone-date" type="date" onchange="astGonePreview()"/></div>
             <div><label>What happened</label>
               <select id="ast-gone-reason" onchange="astGonePreview()">
                 <option value="sold">Sold</option>
@@ -10419,7 +10419,7 @@ body.ob5-ckfull #page-tour-fixed{display:none !important}
       <button data-v="Seasonal" onclick="wkPickSeg(this)">Seasonal</button>
       <button data-v="Casual" onclick="wkPickSeg(this)">Casual</button>
     </div></div>
-  <div class="wk-f"><label>When did they start?</label><input type="date" id="awf-start"></div>
+  <div class="wk-f"><label>When did they start?</label><input data-today="open" type="date" id="awf-start"></div>
   <div class="wk-switch"><div><div class="t">Lives on the farm?</div><div class="d">Turns on the housing &amp; tenure rules (ESTA).</div></div><div class="wk-sw" id="awf-onfarm" onclick="wkTogSwitch(this)"></div></div>
   <div class="wk-f"><label>People on their medical aid <span style="color:var(--t4);font-weight:600">&mdash; them plus dependants, 0 if none</span></label><input type="number" id="awf-med" min="0" max="12" placeholder="0">
     <div class="hint">Only if they pay into a registered medical scheme through you. SARS&rsquo;s medical tax credit comes off their PAYE each month.</div></div>
@@ -10677,7 +10677,7 @@ body.ob5-ckfull #page-tour-fixed{display:none !important}
         </div>
       </div>
       <div class="fg2" style="margin-bottom:10px">
-        <div><label id="add-ls-date-lbl" for="add-ls-date">Date acquired</label><input id="add-ls-date" type="date"/></div>
+        <div><label id="add-ls-date-lbl" for="add-ls-date">Date acquired</label><input data-today="open" id="add-ls-date" type="date"/></div>
         <div><label id="add-ls-buy-lbl" for="add-ls-buy">Buy price per head (R)</label>
           <input id="add-ls-buy" type="number" placeholder="0" oninput="calcAddLS()"/>
         </div>
@@ -11813,7 +11813,7 @@ body.ob5-ckfull #page-tour-fixed{display:none !important}
     <div class="tx-fgroup">
       <input id="tx-from" type="date" class="tx-fctl" onchange="txSetRange()" title="From date"/>
       <span style="font-size:12px;color:var(--t4)">&ndash;</span>
-      <input id="tx-to" type="date" class="tx-fctl" onchange="txSetRange()" title="To date"/>
+      <input data-today="open" id="tx-to" type="date" class="tx-fctl" onchange="txSetRange()" title="To date"/>
     </div>
     <div id="tx-range-err" class="fld-err" role="alert" style="display:none;flex-basis:100%;margin:2px 0 0">The end date is before the start date</div>
     <div class="tx-search-wrap">
@@ -11970,7 +11970,7 @@ body.ob5-ckfull #page-tour-fixed{display:none !important}
     <div class="cf-bb-sub" id="cf-bb-sub">The forecast below starts from this. Update it whenever you like.</div>
     <div class="cf-bb-input">
       <span class="cf-bb-cur">R</span><input id="cf-bb-val" type="text" inputmode="numeric" placeholder="e.g. 642 000">
-      <input id="cf-bb-at" type="date" title="Date on your statement" aria-label="Date on your statement" style="flex:0 0 152px;min-width:0;font-weight:600;font-size:13px">
+      <input data-today="open" id="cf-bb-at" type="date" title="Date on your statement" aria-label="Date on your statement" style="flex:0 0 152px;min-width:0;font-weight:600;font-size:13px">
       <button onclick="cfConfirmBankBalance()" id="cf-bb-confirm" style="display:none">That’s right ✓</button>
       <button onclick="cfSaveBankBalance()" id="cf-bb-save">Save</button>
     </div>
@@ -12150,7 +12150,7 @@ body.ob5-ckfull #page-tour-fixed{display:none !important}
             </div>
             <div class="qc-field">
               <label>Date</label>
-              <input id="qc-date" type="date" style="width:100%;padding:10px;border:1.5px solid var(--br);border-radius:var(--rs);font-size:13px;color:var(--t1);background:#fff"/>
+              <input id="qc-date" type="date" data-today style="width:100%;padding:10px;border:1.5px solid var(--br);border-radius:var(--rs);font-size:13px;color:var(--t1);background:#fff"/>
             </div>
           </div>
 
@@ -12243,7 +12243,7 @@ body.ob5-ckfull #page-tour-fixed{display:none !important}
   },true);
 })();
 </script>
-<script src="app.9e3ca4815e93.js" charset="utf-8"></script>
+<script src="app.105bc4e363fb.js" charset="utf-8"></script>
 
 
 <div class="imp-bg" id="imp-hub-bg">
@@ -13550,7 +13550,7 @@ window.AI_EMOJI_SET_CFG={"base":"img/emoji/","has":{"1f0cf":1,"1f1ea_1f1fa":1,"1
 .crop-kv2.fx3 .fx-btn{justify-self:start;padding:4px 9px}
 .ls-attn-row .fx-btn,.or-cmp .fx-btn,.or-lrow .fx-btn,.wk-citem .fx-btn{margin-left:6px}
 </style>
-<script src="app.d2f0c2efce41.js" charset="utf-8"></script>
+<script src="app.3376cb7a8c73.js" charset="utf-8"></script>
 </body>
 </html>
 
