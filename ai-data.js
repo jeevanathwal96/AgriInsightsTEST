@@ -2402,6 +2402,13 @@
     try{ if(areas.crops && g.ST_CROP){ _cropSnap=_cropSnapOf(g.ST_CROP); _cropCfgSnap=_cropCfgSnapOf(g.ST_CROP); } }catch(e){}
     try{ if(areas.orchard && g.ST_FRUIT){ _orSnap=_orSnapOf(g.ST_FRUIT); _orCfgSnap=_orCfgSnapOf(g.ST_FRUIT); } }catch(e){}
     try{ if(areas.workers && g.ST_WORK) _wkSnap=_wkSnapOf(g.ST_WORK); }catch(e){}
+    /* -530: the other savers that keep a "last saved" memory - loans (renderLoans saves on every draw), fuel, rain, documents
+       and the filing rules - so their first draw or toggle after a load writes nothing either. */
+    try{ if(areas.loans && g.ST_LOANS){ var _ls=g.ST_LOANS; _loanSnap=JSON.stringify({ l: _ls.loans, o: _ls.overdrafts, c: _ls.coopAccounts, a: _ls.archived, cf: _ls.confirmed }); } }catch(e){}
+    try{ if(areas.fuel && g.ST_FUEL && g.ST_FUEL.issues) _fuelSnap=JSON.stringify(g.ST_FUEL.issues); }catch(e){}
+    try{ if(areas.rain && g.ST_RAIN) _rainSnap=JSON.stringify({g:g.ST_RAIN.gauges||[],l:g.ST_RAIN.log||[]}); }catch(e){}
+    try{ if(areas.documents && g.ST && g.ST.docs) _docSnap=JSON.stringify(g.ST.docs); }catch(e){}
+    try{ if(areas.rules && g.ST){ var _rl=(typeof g.catRules==='function') ? g.catRules() : g.ST.catRules; if(_rl) _ruleSnap=JSON.stringify(_rl||[]); } }catch(e){}
     try{ if(areas.plan && g.ST_PLAN) _planSnap=JSON.stringify({c:(g.ST_PLAN.crops||[]),e:(g.ST_PLAN.events||[])}); }catch(e){}
   }
   const livestock = {
@@ -2966,7 +2973,7 @@
     if(r.payslip_whatsapp_ok){ w.waOk=true; if(r.payslip_whatsapp_on) w.waOn=r.payslip_whatsapp_on; }
     if(r.payslip_lang) w.slipLang=r.payslip_lang;
     if(r.end_date) w.end=String(r.end_date).slice(0,10);
-    if(r.leave_annual!=null||r.leave_sick!=null||r.leave_family!=null){ w.leave={annual:Number(r.leave_annual)||0,sick:Number(r.leave_sick)||0,family:(r.leave_family!=null)?Number(r.leave_family):3}; }
+    if(r.leave_annual!=null||r.leave_sick!=null||r.leave_family!=null){ w.leave={annual:(r.leave_annual!=null)?Number(r.leave_annual):null,sick:(r.leave_sick!=null)?Number(r.leave_sick):null,family:(r.leave_family!=null)?Number(r.leave_family):null};   /* -530: a blank stays blank */ }
     if(r.housing_deduction!=null) w.housing={deduction:Number(r.housing_deduction)};
     if(r.adv_owing!=null||r.adv_per_pay!=null||r.adv_reason||r.adv_consent!=null){ w.adv={owing:Number(r.adv_owing)||0,perPay:Number(r.adv_per_pay)||0,reason:r.adv_reason||'',consent:!!r.adv_consent}; } else { w.adv=null; }
     if(r.fund_on!=null||r.fund_balance!=null||r.fund_per_pay!=null){ w.fund={on:!!r.fund_on,where:r.fund_where||'hold',scheme:r.fund_scheme||'',freq:r.fund_freq||'month',perPay:Number(r.fund_per_pay)||0,balance:Number(r.fund_balance)||0,consent:!!r.fund_consent}; } else { w.fund=null; }

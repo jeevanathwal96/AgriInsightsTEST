@@ -930,6 +930,8 @@
           }
         } catch (e) { console.error('Loan hydrate failed:', e); }
         _bmbPushNow('loans');   /* -495 */
+        /* -530: the loans saver starts knowing what the server holds (Loans re-saved every facility on its first draw). */
+        try { if (window.ST_LOANS && loanData && !(AI.sync && AI.sync.isUnsent('loans')) && AI.markLoaded) AI.markLoaded({ loans: 1 }); } catch (e) {}
       }).catch(function (e) { console.error('Asset/loan load failed:', e); });
     }).then(function () {
       // Cross-device persistence: load every relational module from the backend so a
@@ -1002,6 +1004,7 @@
             if (_rnHas && !_rnLoc) {
               if (rn.gauges && rn.gauges.length) ST_RAIN.gauges = rn.gauges;
               if (rn.log && rn.log.length) ST_RAIN.log = rn.log;
+              _mk.rain = 1;   /* -530 */
               if (typeof renderRainfall === 'function' && document.getElementById('pg-rainfall')) { try { renderRainfall(); } catch (e2) {} }
               if (typeof rnDashSync === 'function') { try { rnDashSync(); } catch (e3) {} }
             }
@@ -1050,8 +1053,8 @@
         /* Same shape as every other module above: the server wins when it has rows, and
            local is kept when it does not, so a farm that has never synced these is not
            emptied by a load that legitimately returns nothing. */
-        try { if (window.ST_FUEL && Array.isArray(fu) && !_unsent('fuel') && (fu.length || !(ST_FUEL.issues && ST_FUEL.issues.length))) ST_FUEL.issues = fu; } catch (e) { console.error('fuel apply', e); }
-        try { if (window.ST && Array.isArray(dc) && !_unsent('documents') && (dc.length || !(ST.docs && ST.docs.length))) ST.docs = dc; if (typeof aiDocsSettle === 'function') aiDocsSettle(); } catch (e) { console.error('documents apply', e); }
+        try { if (window.ST_FUEL && Array.isArray(fu) && !_unsent('fuel') && (fu.length || !(ST_FUEL.issues && ST_FUEL.issues.length))) { ST_FUEL.issues = fu; _mk.fuel = 1; } } catch (e) { console.error('fuel apply', e); }
+        try { if (window.ST && Array.isArray(dc) && !_unsent('documents') && (dc.length || !(ST.docs && ST.docs.length))) { ST.docs = dc; _mk.documents = 1; } if (typeof aiDocsSettle === 'function') aiDocsSettle(); } catch (e) { console.error('documents apply', e); }
         /* The settings that used to live only in localStorage. The scalars rode in on the
            generic key-copy just above; these four belong to other objects, so they are
            applied by hand. Underscore-prefixed on the profile object to keep them off ST. */
@@ -1068,7 +1071,7 @@
            only an actual array replaces them. Repointed through CAT_MERGES afterwards so a
            rule aimed at a renamed category still fires instead of silently doing nothing. */
         try {
-          if (window.ST && Array.isArray(rl) && !_unsent('rules')) ST.catRules = rl;
+          if (window.ST && Array.isArray(rl) && !_unsent('rules')) { ST.catRules = rl; _mk.rules = 1; }
           if (typeof window.catRuleRepoint === 'function') window.catRuleRepoint();
         } catch (e) { console.error('rules apply', e); }
         /* -529 SA-041: the savers learn what the server holds for each area this load applied, so opening a page writes
