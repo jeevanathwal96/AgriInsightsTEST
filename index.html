@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
-<meta name="ai-build" content="2026-11-29-528"/>
+<meta name="ai-build" content="2026-11-29-529"/>
 <title>AgriInsights — Making Farm Finances Simple</title>
 <meta name="description" content="AgriInsights — making farm finances simple for South African farmers. Track expenses, plan crops, manage SARS records and stay profitable across English and Afrikaans."/>
 <meta name="theme-color" content="#1B4332"/>
@@ -30,8 +30,8 @@
 <script defer src="vendor/chart.umd.js"></script>
 
 <script src="vendor/supabase.js"></script>
-<script src="ai-data.js?v=89"></script>
-<script src="ai-auth.js?v=62"></script>
+<script src="ai-data.js?v=90"></script>
+<script src="ai-auth.js?v=63"></script>
 <link rel="stylesheet" href="fonts.css"/>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -7843,6 +7843,24 @@ body.ob5-ckfull #page-tour-fixed{display:none !important}
 @media (min-width:1181px) and (max-width:1279px){#ob5-wiz .calm .g1 .cc .t,#ob5-wiz .calm .g2 .cc .t{white-space:normal}}
 @media (max-width:1300px){#ob5-wiz .wmain.s3 .tax2 .g2 .cc,#ob5-wiz .wmain.s3 .tax2 .g2 .cc.on{padding-right:10px}}
 @media (max-height:760px){#ai-auth .wl-form .wl-h{margin-top:16px}#ai-auth .wl-form .msg{margin-top:8px}}
+.ai-bar .nm{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;line-height:1.3;flex:none}
+.ie-comp-nm,.ie-snm{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;overflow-wrap:anywhere}
+#qc-suggest:not(.show){box-shadow:none;visibility:hidden;transition:transform .4s cubic-bezier(.34,1.56,.64,1),visibility 0s linear .4s}
+input[type=checkbox],input[type=radio]{width:auto;padding:0;flex:none}
+.ls-camp-grid{align-items:stretch!important}
+.ls-camp-grid>.ls-camp:not(.open){display:flex;flex-direction:column}
+.ls-camp-grid>.ls-camp:not(.open)>.ls-camp-top{flex:1 1 auto;display:flex;flex-direction:column}
+.ls-camp-grid>.ls-camp:not(.open) .ls-tapmore{margin-top:auto;padding-top:10px}
+.crop-lands{align-items:stretch}
+.crop-lands>.crop-land:not(.open){display:flex;flex-direction:column}
+.crop-lands>.crop-land:not(.open)>.cr-tapmore{margin-top:auto;padding-top:10px}
+.ob5 .tk .go .gobtn .gm{display:inline-block;min-width:3.6em;text-align:right;font-variant-numeric:tabular-nums}
+#demo-bubble{max-width:300px}
+.demo-bubble-actions{flex-wrap:wrap;row-gap:6px}
+.demo-btn-next,.demo-btn-skip,.demo-progress{white-space:nowrap}
+.row2.nm-long{grid-template-columns:1fr!important}
+#crop-view-comply .cau-chips{gap:5px}
+#crop-view-comply .cau-chip{padding:4px 10px;line-height:1.35}
 </style>
 </head>
 <body>
@@ -8696,7 +8714,7 @@ body.ob5-ckfull #page-tour-fixed{display:none !important}
           </select>
           <input id="inc-from" type="date" class="tx-fctl" onchange="ieSetRange('income')" title="From date"/>
           <span style="font-size:12px;color:var(--t4)">&ndash;</span>
-          <input id="inc-to" type="date" class="tx-fctl" onchange="ieSetRange('income')" title="To date"/>
+          <input data-today="open" id="inc-to" type="date" class="tx-fctl" onchange="ieSetRange('income')" title="To date"/>
           <button id="inc-clear-btn" onclick="clearIncomeFilters()" style="display:none;font-size:12px;padding:7px 11px;border-radius:var(--rs);border:1.5px solid var(--br);color:var(--t3);background:#fff;cursor:pointer">✕ Clear</button>
         </div>
       </div>
@@ -8961,7 +8979,7 @@ body.ob5-ckfull #page-tour-fixed{display:none !important}
           </select>
           <input id="exp-from" type="date" class="tx-fctl" onchange="ieSetRange('expense')" title="From date"/>
           <span style="font-size:12px;color:var(--t4)">&ndash;</span>
-          <input id="exp-to" type="date" class="tx-fctl" onchange="ieSetRange('expense')" title="To date"/>
+          <input data-today="open" id="exp-to" type="date" class="tx-fctl" onchange="ieSetRange('expense')" title="To date"/>
           <button id="exp-clear-btn" onclick="clearExpFilters()" style="display:none;font-size:12px;padding:7px 11px;border-radius:var(--rs);border:1.5px solid var(--br);color:var(--t3);background:#fff;cursor:pointer">✕ Clear</button>
         </div>
       </div>
@@ -9826,7 +9844,7 @@ body.ob5-ckfull #page-tour-fixed{display:none !important}
             <option value="">Select category</option>
             <option value="Land &amp; Buildings">&#x1F3E1; Land &amp; Buildings</option>
             <option value="Vehicles &amp; Tractors">&#x1F69C; Vehicles &amp; Tractors</option>
-            <option value="Machinery &amp; Equipment">&#x1F69C; Machinery &amp; Equipment</option>
+            <option value="Machinery &amp; Equipment">&#x2699;&#xFE0F; Machinery &amp; Equipment</option>
             <option value="Renewable Energy">&#x26A1; Renewable Energy (solar, wind, battery)</option>
             <option value="Capital Development">&#x1F3D7;&#xFE0F; Capital Development (dams, boreholes, fences, roads)</option>
             <option value="Irrigation &amp; Water">&#x1F4A7; Irrigation &amp; Water</option>
@@ -10724,6 +10742,8 @@ body.ob5-ckfull #page-tour-fixed{display:none !important}
         <button onclick="lsAddBack()" class="btn-sec" style="flex:1;justify-content:center">Cancel</button>
         <button onclick="saveAddLS()" class="btn-pri" style="flex:2;justify-content:center">Save to Herd</button>
       </div>
+      
+      <button id="add-ls-del" type="button" onclick="lsHerdDeleteAsk()" style="display:none;margin-top:12px;background:none;border:0;padding:6px 0;color:var(--rd);font:inherit;font-size:13px;font-weight:700;cursor:pointer;text-decoration:underline">Delete this herd</button>
     </div>
   </div>
 
@@ -12144,7 +12164,7 @@ body.ob5-ckfull #page-tour-fixed{display:none !important}
           <div class="qc-row">
             <div class="qc-field">
               <label>Category</label>
-              <select id="qc-cat" style="width:100%;padding:10px;border:1.5px solid var(--br);border-radius:var(--rs);font-size:13px;color:var(--t1);background:#fff">
+              <select id="qc-cat" onchange="try{qcFuelHint();qcVatLine();}catch(e){}" style="width:100%;padding:10px;border:1.5px solid var(--br);border-radius:var(--rs);font-size:13px;color:var(--t1);background:#fff">
                 <option value="">Auto-detect</option>
               </select>
             </div>
@@ -12154,6 +12174,7 @@ body.ob5-ckfull #page-tour-fixed{display:none !important}
             </div>
           </div>
 
+          <div id="qc-vat-line" class="qc-hint" style="display:none;text-align:left;margin:-2px 0 10px"></div>
           <div id="qc-details-toggle" onclick="qcToggleDetails()" style="text-align:center;font-size:13px;font-weight:700;color:var(--gd);cursor:pointer;margin:2px 0 10px">+ Add details</div>
           <div id="qc-details" style="display:none">
             <div class="qc-row"><div class="qc-field" style="flex:1"><label id="qcd-party-lbl">Buyer (optional)</label><input id="qcd-party" type="text" placeholder="Name" style="width:100%;padding:10px;border:1.5px solid var(--br);border-radius:var(--rs);font-size:13px;background:#fff"/></div></div>
@@ -12243,7 +12264,7 @@ body.ob5-ckfull #page-tour-fixed{display:none !important}
   },true);
 })();
 </script>
-<script src="app.105bc4e363fb.js" charset="utf-8"></script>
+<script src="app.65e75f6ef95c.js" charset="utf-8"></script>
 
 
 <div class="imp-bg" id="imp-hub-bg">
@@ -13220,7 +13241,7 @@ img.ux-em-28{width:28px;height:28px;vertical-align:middle;margin:0}
 img.ux-em:not([src]){visibility:hidden}
 </style>
 <script id="v513-emoji-cfg">
-window.AI_EMOJI_SET_CFG={"base":"img/emoji/","has":{"1f0cf":1,"1f1ea_1f1fa":1,"1f1ec_1f1e7":1,"1f1fa_1f1f8":1,"1f1ff_1f1e6":1,"1f30d":1,"1f321":1,"1f326":1,"1f327":1,"1f330":1,"1f331":1,"1f333":1,"1f334":1,"1f338":1,"1f33b":1,"1f33c":1,"1f33d":1,"1f33e":1,"1f33f":1,"1f341":1,"1f342":1,"1f343":1,"1f344":1,"1f345":1,"1f347":1,"1f34a":1,"1f34b":1,"1f34e":1,"1f34f":1,"1f350":1,"1f351":1,"1f352":1,"1f353":1,"1f356":1,"1f360":1,"1f37c":1,"1f381":1,"1f382":1,"1f383":1,"1f389":1,"1f38b":1,"1f39a":1,"1f39b":1,"1f3ac":1,"1f3af":1,"1f3c1":1,"1f3c6":1,"1f3d7":1,"1f3da":1,"1f3db":1,"1f3e0":1,"1f3e1":1,"1f3e2":1,"1f3e6":1,"1f3ea":1,"1f3f7":1,"1f402":1,"1f403":1,"1f404":1,"1f407":1,"1f40e":1,"1f40f":1,"1f410":1,"1f411":1,"1f414":1,"1f416":1,"1f417":1,"1f41b":1,"1f41d":1,"1f41f":1,"1f423":1,"1f430":1,"1f437":1,"1f43e":1,"1f441":1,"1f446":1,"1f44b":1,"1f465":1,"1f477":1,"1f489":1,"1f4a1":1,"1f4a4":1,"1f4a6":1,"1f4a7":1,"1f4ac":1,"1f4b0":1,"1f4b2":1,"1f4b3":1,"1f4b5":1,"1f4b8":1,"1f4b9":1,"1f4c4":1,"1f4c5":1,"1f4c8":1,"1f4c9":1,"1f4ca":1,"1f4cb":1,"1f4cc":1,"1f4ce":1,"1f4d0":1,"1f4d2":1,"1f4d8":1,"1f4dc":1,"1f4dd":1,"1f4e5":1,"1f4e6":1,"1f4ec":1,"1f4f1":1,"1f4f7":1,"1f500":1,"1f501":1,"1f504":1,"1f50d":1,"1f50e":1,"1f512":1,"1f514":1,"1f517":1,"1f527":1,"1f52a":1,"1f52c":1,"1f52e":1,"1f550":1,"1f570":1,"1f5a8":1,"1f5bc":1,"1f5c2":1,"1f5d1":1,"1f5d2":1,"1f5d3":1,"1f5fa":1,"1f69a":1,"1f69c":1,"1f6a2":1,"1f6a6":1,"1f6a8":1,"1f6a9":1,"1f6aa":1,"1f6c1":1,"1f6c2":1,"1f6d2":1,"1f6e1":1,"1f6e2":1,"1f6fb":1,"1f7e0":1,"1f7e2":1,"1f91d":1,"1f951":1,"1f952":1,"1f954":1,"1f955":1,"1f95b":1,"1f95c":1,"1f966":1,"1f967":1,"1f96c":1,"1f96d":1,"1f983":1,"1f986":1,"1f98b":1,"1f98c":1,"1f999":1,"1f99f":1,"1f9a9":1,"1f9ac":1,"1f9c2":1,"1f9c5":1,"1f9ca":1,"1f9d1_200d_1f33e":1,"1f9ea":1,"1f9ec":1,"1f9ed":1,"1f9ee":1,"1f9fa":1,"1f9fe":1,"1fa7a":1,"1faa6":1,"1faaa":1,"1fab0":1,"1fab6":1,"1fabf":1,"1facf":1,"1fad0":1,"1fad1":1,"1fad2":1,"1fad8":1,"1fada":1,"1fadb":1,"231b":1,"2328":1,"23f0":1,"23f3":1,"2600":1,"2614":1,"267b":1,"2696":1,"2699":1,"26a0":1,"26a1":1,"26d4":1,"26f0":1,"26fd":1,"2702":1,"270d":1,"270f":1,"2728":1,"2744":1,"2753":1,"2795":1,"2b50":1,"d-barley":1,"d-beefcow":1,"d-blackberry":1,"d-blesbok":1,"d-butternut":1,"d-cauliflower":1,"d-cotton":1,"d-drybean":1,"d-eland":1,"d-fieldbean":1,"d-gemsbok":1,"d-gooseberry":1,"d-grapefruit":1,"d-grass":1,"d-greenbean":1,"d-hay":1,"d-impala":1,"d-kudu":1,"d-layerhen":1,"d-leek":1,"d-linseed":1,"d-litchi":1,"d-lupin":1,"d-macadamia":1,"d-naartjie":1,"d-oats":1,"d-parsnip":1,"d-plum":1,"d-pomegranate":1,"d-quince":1,"d-raspberry":1,"d-rye":1,"d-sorghum":1,"d-spinach":1,"d-springbok":1,"d-sprouts":1,"d-straw":1,"d-sugarbeet":1,"d-swede":1,"d-winegrape":1},"swap":{"1f5d3":"1f4c5","1f327":"1f4a7","1f344":"1f9ea","1f34f":"1f34e","1f382":"1f4c5","1f39b":"1f39a","1f3da":"1f3e0","1f3db":"1f9fe","1f3e2":"1f4cb","1f430":"1f407","1f437":"1f416","1f4a6":"1f4a7","1f4b2":"1f4b0","1f4b9":"1f4c8","1f4c6":"1f4c5","1f4d8":"1f4ca","1f4dc":"1f4cb","1f50e":"1f50d","1f52a":"1f356","1f570":"1f550","1f5d2":"1f4c4","1f6a2":"1f30d","1f6d2":"2795","1f967":"1f4ca","1f9a9":"1fab6","1f9ca":"2744","231a":"1f550","231b":"23f3","23f0":"1f514","2614":"1f4a7"}};
+window.AI_EMOJI_SET_CFG={"base":"img/emoji/","has":{"d-citrus":1,"d-navel":1,"d-whitemaize":1,"d-dorper":1,"d-punnet":1,"d-boergoat":1,"1f0cf":1,"1f1ea_1f1fa":1,"1f1ec_1f1e7":1,"1f1fa_1f1f8":1,"1f1ff_1f1e6":1,"1f30d":1,"1f321":1,"1f326":1,"1f327":1,"1f330":1,"1f331":1,"1f333":1,"1f334":1,"1f338":1,"1f33b":1,"1f33c":1,"1f33d":1,"1f33e":1,"1f33f":1,"1f341":1,"1f342":1,"1f343":1,"1f344":1,"1f345":1,"1f347":1,"1f34a":1,"1f34b":1,"1f34e":1,"1f34f":1,"1f350":1,"1f351":1,"1f352":1,"1f353":1,"1f356":1,"1f360":1,"1f37c":1,"1f381":1,"1f382":1,"1f383":1,"1f389":1,"1f38b":1,"1f39a":1,"1f39b":1,"1f3ac":1,"1f3af":1,"1f3c1":1,"1f3c6":1,"1f3d7":1,"1f3da":1,"1f3db":1,"1f3e0":1,"1f3e1":1,"1f3e2":1,"1f3e6":1,"1f3ea":1,"1f3f7":1,"1f402":1,"1f403":1,"1f404":1,"1f407":1,"1f40e":1,"1f40f":1,"1f410":1,"1f411":1,"1f414":1,"1f416":1,"1f417":1,"1f41b":1,"1f41d":1,"1f41f":1,"1f423":1,"1f430":1,"1f437":1,"1f43e":1,"1f441":1,"1f446":1,"1f44b":1,"1f465":1,"1f477":1,"1f489":1,"1f4a1":1,"1f4a4":1,"1f4a6":1,"1f4a7":1,"1f4ac":1,"1f4b0":1,"1f4b2":1,"1f4b3":1,"1f4b5":1,"1f4b8":1,"1f4b9":1,"1f4c4":1,"1f4c5":1,"1f4c8":1,"1f4c9":1,"1f4ca":1,"1f4cb":1,"1f4cc":1,"1f4ce":1,"1f4d0":1,"1f4d2":1,"1f4d8":1,"1f4dc":1,"1f4dd":1,"1f4e5":1,"1f4e6":1,"1f4ec":1,"1f4f1":1,"1f4f7":1,"1f500":1,"1f501":1,"1f504":1,"1f50d":1,"1f50e":1,"1f512":1,"1f514":1,"1f517":1,"1f527":1,"1f52a":1,"1f52c":1,"1f52e":1,"1f550":1,"1f570":1,"1f5a8":1,"1f5bc":1,"1f5c2":1,"1f5d1":1,"1f5d2":1,"1f5d3":1,"1f5fa":1,"1f69a":1,"1f69c":1,"1f6a2":1,"1f6a6":1,"1f6a8":1,"1f6a9":1,"1f6aa":1,"1f6c1":1,"1f6c2":1,"1f6d2":1,"1f6e1":1,"1f6e2":1,"1f6fb":1,"1f7e0":1,"1f7e2":1,"1f91d":1,"1f951":1,"1f952":1,"1f954":1,"1f955":1,"1f95b":1,"1f95c":1,"1f966":1,"1f967":1,"1f96c":1,"1f96d":1,"1f983":1,"1f986":1,"1f98b":1,"1f98c":1,"1f999":1,"1f99f":1,"1f9a9":1,"1f9ac":1,"1f9c2":1,"1f9c5":1,"1f9ca":1,"1f9d1_200d_1f33e":1,"1f9ea":1,"1f9ec":1,"1f9ed":1,"1f9ee":1,"1f9fa":1,"1f9fe":1,"1fa7a":1,"1faa6":1,"1faaa":1,"1fab0":1,"1fab6":1,"1fabf":1,"1facf":1,"1fad0":1,"1fad1":1,"1fad2":1,"1fad8":1,"1fada":1,"1fadb":1,"231b":1,"2328":1,"23f0":1,"23f3":1,"2600":1,"2614":1,"267b":1,"2696":1,"2699":1,"26a0":1,"26a1":1,"26d4":1,"26f0":1,"26fd":1,"2702":1,"270d":1,"270f":1,"2728":1,"2744":1,"2753":1,"2795":1,"2b50":1,"d-barley":1,"d-beefcow":1,"d-blackberry":1,"d-blesbok":1,"d-butternut":1,"d-cauliflower":1,"d-cotton":1,"d-drybean":1,"d-eland":1,"d-fieldbean":1,"d-gemsbok":1,"d-gooseberry":1,"d-grapefruit":1,"d-grass":1,"d-greenbean":1,"d-hay":1,"d-impala":1,"d-kudu":1,"d-layerhen":1,"d-leek":1,"d-linseed":1,"d-litchi":1,"d-lupin":1,"d-macadamia":1,"d-naartjie":1,"d-oats":1,"d-parsnip":1,"d-plum":1,"d-pomegranate":1,"d-quince":1,"d-raspberry":1,"d-rye":1,"d-sorghum":1,"d-spinach":1,"d-springbok":1,"d-sprouts":1,"d-straw":1,"d-sugarbeet":1,"d-swede":1,"d-winegrape":1},"swap":{"1f5d3":"1f4c5","1f327":"1f4a7","1f344":"1f9ea","1f34f":"1f34e","1f382":"1f4c5","1f39b":"1f39a","1f3da":"1f3e0","1f3db":"1f9fe","1f3e2":"1f4cb","1f430":"1f407","1f437":"1f416","1f4a6":"1f4a7","1f4b2":"1f4b0","1f4b9":"1f4c8","1f4c6":"1f4c5","1f4d8":"1f4ca","1f4dc":"1f4cb","1f50e":"1f50d","1f52a":"1f356","1f570":"1f550","1f5d2":"1f4c4","1f6d2":"2795","1f967":"1f4ca","1f9a9":"1fab6","1f9ca":"2744","231a":"1f550","231b":"23f3","23f0":"1f514","2614":"1f4a7"}};
 </script>
 <script id="v513-emoji">
 /* visual-spec/emoji-set/emoji-set.js (comments left out here) */
@@ -13526,7 +13547,7 @@ window.AI_EMOJI_SET_CFG={"base":"img/emoji/","has":{"1f0cf":1,"1f1ea_1f1fa":1,"1
 
 </script>
 <script id="ob5-str-js" src="ob5-str.cf3b98f41cae.js" charset="utf-8"></script>
-<script id="ob5-js" src="ob5.1f89a29d13e1.js" charset="utf-8"></script>
+<script id="ob5-js" src="ob5.0a206a08dd1f.js" charset="utf-8"></script>
 
 <style id="sa520-css">
 .ln-seg3{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));width:100%!important;align-self:stretch}
@@ -13550,7 +13571,7 @@ window.AI_EMOJI_SET_CFG={"base":"img/emoji/","has":{"1f0cf":1,"1f1ea_1f1fa":1,"1
 .crop-kv2.fx3 .fx-btn{justify-self:start;padding:4px 9px}
 .ls-attn-row .fx-btn,.or-cmp .fx-btn,.or-lrow .fx-btn,.wk-citem .fx-btn{margin-left:6px}
 </style>
-<script src="app.3376cb7a8c73.js" charset="utf-8"></script>
+<script src="app.02cbc697f69f.js" charset="utf-8"></script>
 </body>
 </html>
 

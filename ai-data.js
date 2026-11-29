@@ -89,10 +89,12 @@
             var raw = qb[verb];
             if(typeof raw !== 'function') return;
             qb[verb] = function(vals, opts){
+              _aiWriteNote(table, verb);
               var sent = (verb === 'upsert') ? _srvPrep(table, vals) : vals;
               return _srvWatch(table, verb, sent, raw.call(qb, sent, opts));
             };
           });
+          var _rawDel = qb['delete']; if(typeof _rawDel === 'function') qb['delete'] = function(){ _aiWriteNote(table, 'delete'); return _rawDel.apply(qb, arguments); };
         }catch(e){}
         return qb;
       };
@@ -111,6 +113,9 @@
     return sb;
   }
 
+  /* -529 SA-041: every write this page makes, for the release check (AI.writes() / AI.writesReset()). */
+  var _aiWrites=[];
+  function _aiWriteNote(table, verb){ try{ _aiWrites.push({t:table, v:verb, at:Date.now()}); if(_aiWrites.length>500) _aiWrites.shift(); }catch(e){} }
   // ---- 2. AUTH (email magic link) ------------------------------------------
   const auth = {
     async sendMagicLink(email) {
@@ -2381,12 +2386,30 @@
   };
 
   var _lsSnap=null;
+  /* -529 SA-041 (UK-012): WRITE ONLY WHAT THE FARMER CHANGED. Each area's saver skips when its state is the one it last
+     saved - but after a load that memory was empty, so opening Crops, Livestock or Workers re-sent everything the server
+     had just sent (and replaced all compliance logs, docs, photos and readings). markLoaded() fills the memory from the
+     state the server load just applied, so a page open writes nothing; the first real edit changes the state and saves. */
+  function _lsSnapOf(stls){ return JSON.stringify({c:stls.camps,h:stls.herd,b:stls.benchmarks,m:stls.moves,t:stls.treatments,rt:stls.removedTreatments,a:stls.animals,br:stls.breedings}); }
+  function _cropSnapOf(stc){ return JSON.stringify({l:stc.lands,e:stc.events,i:stc.inputs,r:stc.removed}); }
+  function _cropCfgSnapOf(stc){ return JSON.stringify({s:stc.season,c:stc.compliance||{}}); }
+  function _orSnapOf(stf){ return JSON.stringify({b:stf.blocks,p:stf.pricing,s:stf.sprayDiary,r:stf.removedSprays,h:stf.harvest,rh:stf.removedHarvest,c:stf.comply}); }
+  function _orCfgSnapOf(stf){ return JSON.stringify({m:stf.market}); }
+  function _wkSnapOf(stw){ return JSON.stringify({ w:stw.workers, s:[stw.nmwRate,stw.hoursWeek,stw.taxThreshold,(stw.compliance&&stw.compliance.sdlRegistered),stw.contractTemplate], p:stw.paye, b:stw.bonus, e:stw.extra, sd:stw.seasonal, r:stw.payRuns, ps:stw.payslips }); }
+  function markLoaded(areas){
+    areas=areas||{}; var g=global;
+    try{ if(areas.livestock && g.ST_LS) _lsSnap=_lsSnapOf(g.ST_LS); }catch(e){}
+    try{ if(areas.crops && g.ST_CROP){ _cropSnap=_cropSnapOf(g.ST_CROP); _cropCfgSnap=_cropCfgSnapOf(g.ST_CROP); } }catch(e){}
+    try{ if(areas.orchard && g.ST_FRUIT){ _orSnap=_orSnapOf(g.ST_FRUIT); _orCfgSnap=_orCfgSnapOf(g.ST_FRUIT); } }catch(e){}
+    try{ if(areas.workers && g.ST_WORK) _wkSnap=_wkSnapOf(g.ST_WORK); }catch(e){}
+    try{ if(areas.plan && g.ST_PLAN) _planSnap=JSON.stringify({c:(g.ST_PLAN.crops||[]),e:(g.ST_PLAN.events||[])}); }catch(e){}
+  }
   const livestock = {
     canFixTreat(){ return CAN_TREAT_FIX; },
     async saveAll(stls){
       if(!stls) return;
       const fid=farm.active(); if(!fid) return;
-      const snap=JSON.stringify({c:stls.camps,h:stls.herd,b:stls.benchmarks,m:stls.moves,t:stls.treatments,rt:stls.removedTreatments,a:stls.animals,br:stls.breedings});
+      const snap=_lsSnapOf(stls);
       if(snap===_lsSnap) return;
       const camps=(stls.camps||[]), herds=(stls.herd||[]), bench=(stls.benchmarks||{});
       const moves=(stls.moves||[]), treats=(stls.treatments||[]), animals=(stls.animals||[]);
@@ -2456,6 +2479,7 @@
     },
     async addHealth(h){ const fid=farm.active(); if(!fid||!h) return; const row=healthToDb(h,fid); /* local_id has always been sent; using it on the way in too means a retry writes the dosing once (-411). */ const q=(row.local_id!=null&&row.local_id!=='')?client().from('livestock_health').upsert(row,{onConflict:'farm_id,local_id'}):client().from('livestock_health').insert(row); const e=(await q).error; if(e) throw e; return true; },
     async removeAnimal(localId){ const fid=farm.active(); if(!fid||localId==null) return; const e=(await client().from('animals').delete().eq('farm_id',fid).eq('local_id',String(localId))).error; if(e) throw e; _lsSnap=null; return true; },
+    async removeMove(localId){ const fid=farm.active(); if(!fid||localId==null) return; const e=(await client().from('livestock_moves').delete().eq('farm_id',fid).eq('local_id',String(localId))).error; if(e) throw e; _lsSnap=null; return true; },   /* -529 SA-043 */
     async removeHerd(localId){ const fid=farm.active(); if(!fid||localId==null) return; const e=(await client().from('herds').delete().eq('farm_id',fid).eq('local_id',String(localId))).error; if(e) throw e; _lsSnap=null; return true; },
     async removeCamp(localId){ const fid=farm.active(); if(!fid||localId==null) return; const e=(await client().from('livestock_camps').delete().eq('farm_id',fid).eq('local_id',String(localId))).error; if(e) throw e; _lsSnap=null; return true; }
   };
@@ -2550,7 +2574,7 @@
     async saveAll(stc){
       if(!stc) return;
       const fid=farm.active(); if(!fid) return;
-      const snap=JSON.stringify({l:stc.lands,e:stc.events,i:stc.inputs,r:stc.removed});
+      const snap=_cropSnapOf(stc);
       if(snap===_cropSnap) return;
       const lands=(stc.lands||[]), events=(stc.events||[]), inputs=(stc.inputs||[]).concat(stc.removed||[]);
       if(lands.length){ const e=(await client().from('crop_lands').upsert(lands.map(function(l){return landToDb(l,fid);}),{onConflict:'farm_id,local_id'})).error; if(e) throw e; }
@@ -2568,7 +2592,7 @@
       try{ await _prev; }catch(e){}
       try {
       const c=stc.compliance||{};
-      const snap=JSON.stringify({s:stc.season,c:c});
+      const snap=_cropCfgSnapOf(stc);
       if(snap===_cropCfgSnap) return true;
       // season on the farm row
       { const e=(await client().from('farms').update({ crop_season:stc.season||null }).eq('id',fid)).error; if(e) throw e; }
@@ -2745,7 +2769,7 @@
       var _prev=_orGate, _rel; _orGate=new Promise(function(r){ _rel=r; });
       try{ await _prev; }catch(e){}
       try {
-      const snap=JSON.stringify({b:stf.blocks,p:stf.pricing,s:stf.sprayDiary,r:stf.removedSprays,h:stf.harvest,rh:stf.removedHarvest,c:stf.comply});
+      const snap=_orSnapOf(stf);
       if(snap===_orSnap) return true;
       const blocks=(stf.blocks||[]); const blockIds=blocks.map(function(b){return String(b.id);});
       if(blocks.length){ const e=(await client().from('orchard_blocks').upsert(blocks.map(function(b){return obToDb(b,fid);}),{onConflict:'farm_id,local_id'})).error; if(e) throw e; _srvWrote('orchard_blocks', blocks.map(function(b){ return {farm_id:fid,local_id:String(b.id)}; })); }
@@ -2814,7 +2838,7 @@
     async saveConfig(stf){
       if(!stf) return;
       const fid=farm.active(); if(!fid) return;
-      const snap=JSON.stringify({m:stf.market});
+      const snap=_orCfgSnapOf(stf);
       if(snap===_orCfgSnap) return;
       const e=(await client().from('farms').update({ orchard_market:stf.market||null }).eq('id',fid)).error;
       if(e) throw e;
@@ -3076,7 +3100,7 @@
     async saveAll(stw){
       if(!stw) return;
       const fid=farm.active(); if(!fid) return;
-      const snap=JSON.stringify({ w:stw.workers, s:[stw.nmwRate,stw.hoursWeek,stw.taxThreshold,(stw.compliance&&stw.compliance.sdlRegistered),stw.contractTemplate], p:stw.paye, b:stw.bonus, e:stw.extra, sd:stw.seasonal, r:stw.payRuns, ps:stw.payslips });
+      const snap=_wkSnapOf(stw);
       if(snap===_wkSnap) return;
       { const e=(await client().from('worker_settings').upsert(wkSettToDb(stw,fid),{onConflict:'farm_id'})).error; if(e) throw e; }
       var ws=(stw.workers||[]);
@@ -3829,7 +3853,7 @@
         opId = 'op' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
         u.ops.push({ id: opId, area: area, mod: o.op.mod, method: o.op.method, args: o.op.args, tries: 0 });
         _unsentWrite(u);
-      } else if(!o.op && !u.areas[area]){ u.areas[area] = true; _unsentWrite(u); }
+      } else if(!o.op){ u.areas[area] = Date.now(); _unsentWrite(u); }   /* -529 SA-D2: the mark carries the time of this device's last unsent change */
     }
     if(!o.op) L.lastSave = run;
     if(gated) L.waiting++; else L.running++;
@@ -3889,6 +3913,36 @@
     budget:    function(){ return (global.ST && global.ST.budgets) ? _syncRawCall('budget.save', budget, [global.ST.budgets]) : true; },
     rules:     function(){ var list = (typeof global.catRules === 'function') ? global.catRules() : (global.ST && global.ST.catRules); return list ? _syncRawCall('rules.saveAll', rules, [list]) : true; }
   };
+  /* -529 SA-D2 (UK-034): a mark left from an earlier session could overwrite newer server data on reconnect - another device
+     (the phone, a second computer) changed the same area after this one stopped. Each mark now carries the time of this
+     device's last unsent change; on catch-up an area whose server rows were changed after that (beyond a 2-minute allowance for
+     clocks) is not sent: the server's copy is newer, so it stays, the mark goes, and the load that follows shows it. Marks from
+     before this build carry no time and are sent as before. */
+  var _AREA_TABLES = {
+    livestock: ['herds','livestock_moves','animals','livestock_treatments','livestock_camps','livestock_breedings'],
+    crops:     ['crop_lands','crop_events','crop_inputs','crop_compliance_settings','crop_compliance_logs'],
+    orchard:   ['orchard_blocks','orchard_sprays','orchard_harvest','orchard_pricing','orchard_compliance_items'],
+    plan:      ['plan_crops','plan_events'],
+    workers:   ['workers','worker_settings','pay_runs','payslips','worker_ledger'],
+    loans:     ['loans','overdrafts'],
+    fuel:      ['fuel_issues'],
+    rain:      ['rainfall_readings','rainfall_gauges'],
+    documents: ['farm_documents'],
+    rules:     ['category_rules'],
+    settings:  ['@farms'], budget: ['@farms','budget_cells','budget_months']
+  };
+  async function _areaServerNewer(area, stamp){
+    var tabs = _AREA_TABLES[area], fid = farm.active(); if(!tabs || !fid || !(typeof stamp === 'number')) return false;
+    var newest = 0;
+    for(var i = 0; i < tabs.length; i++){
+      try{
+        var t = tabs[i], q = (t === '@farms') ? client().from('farms').select('updated_at').eq('id', fid) : client().from(t).select('updated_at').eq('farm_id', fid);
+        var r = await q.order('updated_at', { ascending: false }).limit(1);
+        if(r && !r.error && r.data && r.data[0] && r.data[0].updated_at){ var ms = Date.parse(r.data[0].updated_at); if(ms > newest) newest = ms; }
+      }catch(e){}
+    }
+    return newest > stamp + 120000;
+  }
   /* Is this area's data actually on the device right now? */
   var _CATCHUP_HAS = {
     settings:  function(){ return !!global.ST; },
@@ -4098,7 +4152,16 @@
       Object.keys(u.areas).forEach(function(a){
         /* An area whose data is not on this device cannot be sent - and must not be marked as
            sent either, or the next load would write over it. */
-        if(_CATCHUP[a] && _CATCHUP_HAS[a] && _CATCHUP_HAS[a]()) jobs.push(_queue(a, _CATCHUP[a], { gate: false }).catch(_syncNoop));
+        if(!(_CATCHUP[a] && _CATCHUP_HAS[a] && _CATCHUP_HAS[a]())) return;
+        var stamp = u.areas[a];
+        jobs.push(_areaServerNewer(a, stamp).then(function(newer){
+          if(newer){   /* -529 SA-D2 */
+            try{ console.warn('Not sending old unsent changes to ' + a + ': the server has newer ones (changed after ' + new Date(stamp).toISOString() + ').'); }catch(_){}
+            var u2 = _unsentRead(); if(u2.areas[a] === stamp){ delete u2.areas[a]; _unsentWrite(u2); }
+            return;
+          }
+          return _queue(a, _CATCHUP[a], { gate: false });
+        }).catch(_syncNoop));
       });
       return Promise.all(jobs).then(function(){ _syncCatching = false; _syncEmit(); });
     },
@@ -4145,7 +4208,7 @@
     }
   };
 
-  global.AI = { init: client, projectRef: PROJECT_REF, auth, farm, sync: sync, load, txn, account, budget, taxPlan, homeMoney, recurring, asset, loans,
+  global.AI = { markLoaded: markLoaded, writes: function(){ return _aiWrites.slice(); }, writesReset: function(){ _aiWrites.length=0; }, init: client, projectRef: PROJECT_REF, auth, farm, sync: sync, load, txn, account, budget, taxPlan, homeMoney, recurring, asset, loans,
                 coopSettlement: coopSettlement, livestock: livestock, crop: crop, orchard: orchard, plan: plan, workers: workersSave, profile: profile,
                 documents: documents, fuel: fuel, rain: rain,
                 storage: storage,
