@@ -14,20 +14,21 @@
  */
 'use strict';
 
-var APP_VERSION = '2026-11-28-524';   /* -524 = SA-001 amounts + SA-002 Part A VAT (ai-data ?v=87) + SA-038 livestock opening stock */ /* was: 2026-11-26-523 */ //   /* -523 = live -522 + the sample-farm guard (ai-auth ?v=61) */ /* was: 2026-11-24-522 */
-var BUILD = '8839d5c9a6';   /* dist build (build-dist.mjs): the hashed scripts below */
+var APP_VERSION = '2026-11-29-526';   /* -526 = 12 P2s (owner sign-off 29 Nov 2026), ai-data ?v=89, ai-auth ?v=62 */ /* was: 2026-11-29-525 */   /* -525 = the 15 P1s (owner sign-off 29 Nov 2026), ai-data ?v=88 */ /* was: 2026-11-28-524 */   /* -524 = SA-001 amounts + SA-002 Part A VAT (ai-data ?v=87) + SA-038 livestock opening stock */ /* was: 2026-11-26-523 */ //   /* -523 = live -522 + the sample-farm guard (ai-auth ?v=61) */ /* was: 2026-11-24-522 */
+var BUILD = 'b18d7ad1d9';   /* dist build (build-dist.mjs): the hashed scripts below */
 var CACHE = 'agriinsights-' + APP_VERSION + '-' + BUILD;
 
 /* App shell precached on install. The ?v=-suffixed JS is intentionally left to
  * runtime caching so the existing ?v= cache-busting keeps working untouched. */
 var PRECACHE = [
   './',
-  './app.8d0b1b82c911.js',
-  './bg-grid.d9fba53cd93d.js',
+  './app.0760c03582c7.js',
+  './bg-grid.26bea7316e88.js',
   './bmb.905e86762803.js',
-  './kpi-detail.9cea9025e760.js',
+  './kpi-detail.e6de599fce37.js',
   './ob5-str.cf3b98f41cae.js',
-  './ob5.dea99cd222a8.js',
+  './ob5.641d3864e6b6.js',
+  './app.5410e60524e4.js',
   './index.html',
   './manifest.webmanifest',
   './fonts.css',

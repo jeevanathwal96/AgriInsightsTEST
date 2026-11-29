@@ -396,6 +396,7 @@
   let CAN_FARM_BANK_AT  = false;   // farms.bank_balance_at (bank_balance_at_migration.sql)
   let CAN_FARM_VAT_CAT  = false;   // farms.vat_category (vat_category_migration.sql)
   let CAN_FARM_VAT_EFP  = false;   // farms.vat_efiling_pay (vat_efiling_pay_migration.sql, -477 D6)
+  let CAN_FARM_OWNER_TAX = false;  // farms.owner_dob + owner_med_aid (owner_tax_migration.sql, -525 SA-008)
   let CAN_FARM_VAT_PARTA = false;  // farms.vat_parta (vat_parta_migration.sql, -524 SA-002): endorsed for zero-rated farm inputs
   let CAN_FARM_PARTNERS = false;   // farms.partners (farms_partners_migration.sql)
   let _bankSeen = null;            // the balance the server last gave us
@@ -426,6 +427,7 @@
   let CAN_HERD_PLAN     = false;  /* herds.plan: the herd's Planning fields (p*, wool and milk pay timing) and its answers */
   let CAN_PLANCROP_PLAN = false;  /* plan_crops.plan: payWhen / paySplit / sellMonth / poolPay / canePay / c2 and the answers */
   let CAN_ORCH_PAY      = false;  /* orchard_blocks.pay: the block's pool, pay weeks, pick slots and planner fields (NOT .plan: a boolean) */
+  let CAN_LOAN_START    = false;  /* loans.start_ym (loan_start_migration.sql, -526 SA-022): the month a loan started, kept */
   let CAN_COOP_TERMS    = false;  /* coop_accounts.terms: production-credit draw and settle months */
   let CAN_FARM_BMB      = false;  /* farms.bmb_flags: the farm's answers, dismissals and builds (every device) */
   let CAN_FARM_ONB      = false;  /* -514 farms.onboarding: the onboarding record (version stamp, what you farm, checklist progress) */
@@ -540,7 +542,7 @@
     ['farms','consent_version'], ['farms','bank_balance'], ['farms','rain_lat'],
     ['farms','rain_not_kept'], ['farms','rain_plant_days'], ['farms','rain_fill_sat'],
     ['farms','rain_derived'], ['farms','stock_counts'], ['farms','bank_balance_at'],
-    ['farms','vat_category'], ['farms','vat_efiling_pay'], ['farms','vat_parta'], ['farms','partners'],
+    ['farms','vat_category'], ['farms','vat_efiling_pay'], ['farms','vat_parta'], ['farms','owner_dob'], ['farms','owner_med_aid'], ['farms','partners'],
     ['orchard_block_docs','path'], ['orchard_harvest','att'],
     ['orchard_compliance_checks','check_iso'], ['orchard_blocks','markets'],
     ['plan_events','in_forecast'], ['pay_runs','source'],
@@ -558,7 +560,7 @@
     ['budget_cells','ent_code'], ['budget_scenarios','is_live'],   /* -491 (sa-budget-grid.sql) */
     ['budget_scenarios','yp'],   /* -492 (sa-budget-grid-b.sql) */
     ['budget_scenarios','kind'], ['budget_cells','src'],   /* -493 (sa-b8e-forecast.sql) */
-    ['herds','plan'], ['plan_crops','plan'], ['orchard_blocks','pay'], ['coop_accounts','terms'], ['farms','bmb_flags'],   /* -495 (sa-b10-bmb.sql) */
+    ['herds','plan'], ['plan_crops','plan'], ['orchard_blocks','pay'], ['coop_accounts','terms'], ['loans','start_ym'], ['farms','bmb_flags'],   /* -495 (sa-b10-bmb.sql) */
     ['farms','onboarding']   /* -514 (OWNER-SQL.sql): the onboarding record - version stamp, what you farm, the checklist */
   ];
 
@@ -597,7 +599,8 @@
     CAN_FARM_BANK_AT   = keep(CAN_FARM_BANK_AT,  'farms','bank_balance_at');
     CAN_FARM_VAT_CAT   = keep(CAN_FARM_VAT_CAT,  'farms','vat_category');
     CAN_FARM_VAT_EFP   = keep(CAN_FARM_VAT_EFP,  'farms','vat_efiling_pay');
-    CAN_FARM_VAT_PARTA = keep(CAN_FARM_VAT_PARTA,'farms','vat_parta');   /* -524 */
+    CAN_FARM_VAT_PARTA = keep(CAN_FARM_VAT_PARTA,'farms','vat_parta');
+    CAN_FARM_OWNER_TAX = keep(keep(CAN_FARM_OWNER_TAX,'farms','owner_dob'),'farms','owner_med_aid');   /* -525 */   /* -524 */
     CAN_FARM_PARTNERS  = keep(CAN_FARM_PARTNERS, 'farms','partners');
     CAN_CAT_RULES      = keep(CAN_CAT_RULES,     'category_rules','match_text');
     CAN_LOOKS          = keep(CAN_LOOKS,         'transaction_looks','look_v');
@@ -630,7 +633,8 @@
     CAN_HERD_PLAN      = keep(CAN_HERD_PLAN,     'herds','plan');            /* -495 */
     CAN_PLANCROP_PLAN  = keep(CAN_PLANCROP_PLAN, 'plan_crops','plan');       /* -495 */
     CAN_ORCH_PAY       = keep(CAN_ORCH_PAY,      'orchard_blocks','pay');    /* -495 */
-    CAN_COOP_TERMS     = keep(CAN_COOP_TERMS,    'coop_accounts','terms');   /* -495 */
+    CAN_COOP_TERMS     = keep(CAN_COOP_TERMS,    'coop_accounts','terms');
+    CAN_LOAN_START     = keep(CAN_LOAN_START,    'loans','start_ym');   /* -526 */   /* -495 */
     CAN_FARM_BMB       = keep(CAN_FARM_BMB,      'farms','bmb_flags');       /* -495 */
     CAN_FARM_ONB       = keep(CAN_FARM_ONB,      'farms','onboarding');      /* -514 */
     CAN_DEVICES        = keep(CAN_DEVICES,       'farm_devices','kind');
@@ -1826,7 +1830,8 @@
       funds_for: l.fundsFor || null, archived: !!l.archived,
       asset_id: extra.assetUuid || null,
       confirmed_off: (extra.confOff != null) ? Number(extra.confOff) : null,
-      confirmed_month: extra.confMonth || null };
+      confirmed_month: extra.confMonth || null,
+      ...(CAN_LOAN_START ? { start_ym: (l.startYM && /^\d{4}-\d{2}$/.test(l.startYM)) ? l.startYM : null } : {}) };   /* -526 SA-022 */
   }
   function loanFromDb(r) {
     var m = { id: r.local_id, icon: r.icon || '\uD83C\uDFE6', name: r.name || '', lender: r.lender || '',
@@ -1836,6 +1841,7 @@
     if (r.asset_id) m._assetUuid = r.asset_id;          // resolved to a local id after assets load
     if (r.confirmed_off != null) m._confOff = Number(r.confirmed_off);
     if (r.confirmed_month) m._confMonth = r.confirmed_month;
+    if (r.start_ym && /^\d{4}-\d{2}$/.test(r.start_ym)) m.startYM = r.start_ym;   /* -526 SA-022 */
     return m;
   }
   function odToDb(o) {
@@ -3168,7 +3174,7 @@
   var _PROF_COL_TO_KEY = {
     name: 'farmName', owner_name: 'ownerName', province: 'province', region: 'region',
     farm_ha: 'farmHa', farm_type: 'farmType', fy_start_month: 'fyStartMonth', lang: 'lang',
-    vat_registered: 'vatRegistered', vat_category: 'vatCategory', vat_efiling_pay: 'vatEfilingPay', vat_parta: 'vatPartA', tax_number: 'taxNumber',
+    vat_registered: 'vatRegistered', vat_category: 'vatCategory', vat_efiling_pay: 'vatEfilingPay', vat_parta: 'vatPartA', owner_dob: 'ownerDob', owner_med_aid: 'ownerMedAid', tax_number: 'taxNumber',
     utr: 'taxNumber', vat_number: 'vatNumber', entity_type: 'entityType', partners: 'partners',
     farm_address: 'farmAddr', paye_ref: 'payeRef', stock_mark: 'stockMark',
     stock_mark_type: 'stockMarkType', herd_mark: 'stockMark',
@@ -3260,7 +3266,9 @@
     if(r.vat_category!=null)   p.vatCategory=String(r.vat_category);
     /* -477 D6: files AND pays the VAT201 on eFiling - the only case SARS gives the last business day. */
     if(r.vat_efiling_pay!=null) p.vatEfilingPay=!!r.vat_efiling_pay;
-    if('vat_parta' in r) p.vatPartA=(r.vat_parta===null?null:!!r.vat_parta);   /* -524 SA-002: null = not answered */
+    if('vat_parta' in r) p.vatPartA=(r.vat_parta===null?null:!!r.vat_parta);
+    if('owner_dob' in r) p.ownerDob=r.owner_dob||null;   /* -525 SA-008 */
+    if('owner_med_aid' in r) p.ownerMedAid=(r.owner_med_aid==null?0:(+r.owner_med_aid||0));   /* -524 SA-002: null = not answered */
     if(r.tax_number!=null) p.taxNumber=r.tax_number;
     if(r.vat_number!=null) p.vatNumber=r.vat_number;
     if(r.entity_type!=null) p.entityType=r.entity_type;
@@ -3320,7 +3328,7 @@
     return p; }
   load.profile = async function(farmId){
     farmId=farmId||farm.active();
-    const r=await client().from('farms').select((CAN_FARM_SETTINGS?'bank_balance,season_start_month,budget_expense_target,loan_app,crop_prices,crop_types,plan_hedge,':'')+(CAN_FARM_RAIN?'rain_lat,rain_lon,rain_town,rain_year_start,rain_mode,rain_normal_override,':'')+(CAN_FARM_RAIN_NK?'rain_not_kept,':'')+(CAN_FARM_RAIN_RULE?'rain_plant_mm,rain_plant_days,rain_fill_sat,':'')+(CAN_FARM_RAIN_DRV?'rain_derived,':'')+(CAN_FARM_STOCK?'stock_counts,':'')+(CAN_FARM_BANK_AT?'bank_balance_at,':'')+(CAN_FARM_VAT_CAT?'vat_category,':'')+(CAN_FARM_VAT_EFP?'vat_efiling_pay,':'')+(CAN_FARM_VAT_PARTA?'vat_parta,':'')+(CAN_FARM_PARTNERS?'partners,':'')+(CAN_FARM_CONSENT?'consent_version,consent_accepted_at,':'')+(CAN_FARM_MKT?'marketing_optin,marketing_optin_at,':'')+(CAN_FARM_UIFREF?'uif_ref,':'')+(CAN_FARM_ALERTS?'price_alerts,':'')+(CAN_FARM_BMB?'bmb_flags,':'')+(CAN_FARM_ONB?'onboarding,':'')+'name,owner_name,province,farm_ha,farm_type,fy_start_month,lang,vat_registered,tax_number,vat_number,entity_type,stock_mark,stock_mark_type,farm_address,paye_ref,updated_at').eq('id',farmId).single();
+    const r=await client().from('farms').select((CAN_FARM_SETTINGS?'bank_balance,season_start_month,budget_expense_target,loan_app,crop_prices,crop_types,plan_hedge,':'')+(CAN_FARM_RAIN?'rain_lat,rain_lon,rain_town,rain_year_start,rain_mode,rain_normal_override,':'')+(CAN_FARM_RAIN_NK?'rain_not_kept,':'')+(CAN_FARM_RAIN_RULE?'rain_plant_mm,rain_plant_days,rain_fill_sat,':'')+(CAN_FARM_RAIN_DRV?'rain_derived,':'')+(CAN_FARM_STOCK?'stock_counts,':'')+(CAN_FARM_BANK_AT?'bank_balance_at,':'')+(CAN_FARM_VAT_CAT?'vat_category,':'')+(CAN_FARM_VAT_EFP?'vat_efiling_pay,':'')+(CAN_FARM_VAT_PARTA?'vat_parta,':'')+(CAN_FARM_OWNER_TAX?'owner_dob,owner_med_aid,':'')+(CAN_FARM_PARTNERS?'partners,':'')+(CAN_FARM_CONSENT?'consent_version,consent_accepted_at,':'')+(CAN_FARM_MKT?'marketing_optin,marketing_optin_at,':'')+(CAN_FARM_UIFREF?'uif_ref,':'')+(CAN_FARM_ALERTS?'price_alerts,':'')+(CAN_FARM_BMB?'bmb_flags,':'')+(CAN_FARM_ONB?'onboarding,':'')+'name,owner_name,province,farm_ha,farm_type,fy_start_month,lang,vat_registered,tax_number,vat_number,entity_type,stock_mark,stock_mark_type,farm_address,paye_ref,updated_at').eq('id',farmId).single();
     if(r.error) throw r.error;
     return profileFromDb(r.data);
   };
@@ -3344,6 +3352,7 @@
       if(st.vatRegistered!=null) extra.vat_registered=!!st.vatRegistered;
       if(CAN_FARM_VAT_CAT && st.vatCategory) extra.vat_category=String(st.vatCategory);
       if(CAN_FARM_VAT_EFP && st.vatEfilingPay!=null) extra.vat_efiling_pay=!!st.vatEfilingPay;
+      if(CAN_FARM_OWNER_TAX){ if('ownerDob' in st) extra.owner_dob=st.ownerDob||null; if('ownerMedAid' in st) extra.owner_med_aid=(+st.ownerMedAid||0); }   /* -525 SA-008 */
       if(CAN_FARM_VAT_PARTA && ('vatPartA' in st)) extra.vat_parta=(st.vatPartA===true||st.vatPartA===false)?st.vatPartA:null;   /* -524 */
       if(st.taxNumber) extra.tax_number=st.taxNumber;
       if(st.vatNumber) extra.vat_number=st.vatNumber;

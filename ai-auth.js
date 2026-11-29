@@ -1166,12 +1166,31 @@
           _offlineReveal();
         } else {
           // no session (the saved one could not be refreshed) — the sign-in form, as before
-          _boot.want = false; _boot.failed = true; _unreveal(_landingMode());   /* -514 O1: a new visitor lands on Create your farm */
+          _landingOrWait();   /* -526 SA-018 */
         }
       }).catch(function (e) {
         if (_hasPersistedSession() && _isOfflineErr(e)) { _offlineReveal(); }
-        else { _boot.want = false; _boot.failed = true; _unreveal(_landingMode()); }   // overlay stays visible, on the form (-514: Create your farm for a new visitor)
+        else { _landingOrWait(); }   // overlay stays visible, on the form (-514: Create your farm for a new visitor)
       });
+      /* -526 SA-018: on a cold load the saved sign-in is often still being refreshed when getSession answers, so it said
+         "no session" and the welcome ("Create your farm", "Explore a sample farm") showed for about 4 s before the refresh
+         signed the farmer in. With a saved sign-in on this computer, "Opening your farm…" stays up and the session is asked
+         for once more; only then does the welcome show. onAuthStateChange above still lets the farmer in the moment it lands. */
+      function _landingOrWait(){
+        if (_hasPersistedSession() && !_boot._waited && navigator.onLine !== false) {
+          _boot._waited = true; try { setMode('opening'); } catch (e) {}
+          setTimeout(function () {
+            var ov = document.getElementById('ai-auth'); if (!ov || ov.style.display === 'none') return;   // already let in
+            AI.init().auth.getSession().then(function (r2) {
+              var s2 = r2 && r2.data ? r2.data.session : null;
+              if (s2) { enterApp().catch(function () {}); return; }
+              _boot.want = false; _boot.failed = true; _unreveal(_landingMode());
+            }).catch(function () { _boot.want = false; _boot.failed = true; _unreveal(_landingMode()); });
+          }, 2500);
+          return;
+        }
+        _boot.want = false; _boot.failed = true; _unreveal(_landingMode());
+      }
     }, 0);
   }
 

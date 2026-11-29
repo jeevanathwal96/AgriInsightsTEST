@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
-<meta name="ai-build" content="2026-11-28-524"/>
+<meta name="ai-build" content="2026-11-29-526"/>
 <title>AgriInsights — Making Farm Finances Simple</title>
 <meta name="description" content="AgriInsights — making farm finances simple for South African farmers. Track expenses, plan crops, manage SARS records and stay profitable across English and Afrikaans."/>
 <meta name="theme-color" content="#1B4332"/>
@@ -30,8 +30,8 @@
 <script defer src="vendor/chart.umd.js"></script>
 
 <script src="vendor/supabase.js"></script>
-<script src="ai-data.js?v=87"></script>
-<script src="ai-auth.js?v=61"></script>
+<script src="ai-data.js?v=89"></script>
+<script src="ai-auth.js?v=62"></script>
 <link rel="stylesheet" href="fonts.css"/>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -428,6 +428,8 @@ body.ai-guest .content{padding-bottom:176px;scroll-padding-bottom:176px}
 .combo-inner{display:grid;grid-template-columns:auto 1fr auto;gap:22px;align-items:center;position:relative;z-index:2}
 .combo-badge{width:64px;height:64px;background:linear-gradient(135deg,#52B788 0%,#40916C 100%);border-radius:16px;display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 6px 14px -4px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.2)}
 .combo-badge svg{width:32px;height:32px;stroke:#fff;stroke-width:2.5;fill:none}
+.combo-stripe.warn .combo-badge{background:linear-gradient(135deg,#F5B33B 0%,#E69500 100%)}
+.combo-stripe.warn .combo-badge svg{stroke-linecap:round;stroke-width:3}
 .combo-stripe.bad .combo-badge{background:linear-gradient(135deg,#F87171 0%,#DC2626 100%)}
 .combo-answer .combo-lbl{font-size:12px;color:rgba(255,255,255,.75);margin-bottom:2px}
 .combo-answer .combo-val{font-size:32px;font-weight:800;color:#fff;letter-spacing:-.5px;line-height:1.1}
@@ -458,6 +460,8 @@ body.ai-guest .content{padding-bottom:176px;scroll-padding-bottom:176px}
 .combo .cf-grid{border:none;border-radius:0;box-shadow:none;margin-bottom:0}
 .combo-answer .combo-sub{flex-wrap:nowrap;align-items:flex-start}.combo-answer .combo-sub .tl-dot{flex:none;margin-top:5px}
 @media (min-width:861px) and (max-width:1180px){.combo-inner{grid-template-columns:auto 1fr;gap:14px 18px}.combo-stats{grid-column:1/-1}}
+@media (min-width:861px) and (max-width:1560px){.combo-stripe.warn .combo-inner{grid-template-columns:auto 1fr;gap:14px 18px}.combo-stripe.warn .combo-stats{grid-column:1/-1;padding-top:14px;border-top:1px solid rgba(255,255,255,.16)}}
+.combo-stripe.warn .combo-answer .combo-val{white-space:nowrap}
 @media (max-width:900px){
   .combo-inner{grid-template-columns:1fr}
   .combo-stats{flex-wrap:wrap;gap:8px 0}
@@ -5195,12 +5199,13 @@ body.no-livestock .tours-menu-item.ent-livestock{display:none}
 .wk-slip .sh{background:var(--gd);color:#fff;padding:12px 14px}
 .wk-slip .sh .t{font-size:13px;font-weight:800}.wk-slip .sh .s{font-size:12px;color:#cfe6d8;margin-top:1px}
 .wk-slip .sb{padding:12px 14px}
-.wk-srow{display:flex;justify-content:space-between;font-size:12px;padding:5px 0}
+.wk-srow{display:flex;justify-content:space-between;align-items:baseline;gap:14px;font-size:12px;padding:5px 0}
+.wk-srow>span:last-child{font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
 .wk-srow.head{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.03em;color:var(--t3);padding-top:9px}
 .wk-srow.tot{border-top:1px solid var(--br2);font-weight:800;margin-top:4px;padding-top:8px}
 .wk-srow .neg{color:var(--rd)}
-.wk-snet{background:var(--gp);border-radius:9px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;margin-top:10px}
-.wk-snet .l{font-size:12px;font-weight:700;color:var(--gd)}.wk-snet .v{font-size:15px;font-weight:800;color:var(--gd)}
+.wk-snet{background:var(--gp);border-radius:10px;padding:12px 14px;display:flex;justify-content:space-between;align-items:baseline;gap:14px;margin-top:12px}
+.wk-snet .l{font-size:13px;font-weight:700;color:var(--gd)}.wk-snet .v{font-size:16px;font-weight:800;color:var(--gd);font-variant-numeric:tabular-nums;white-space:nowrap}
 .wk-mact{display:flex;gap:8px;flex-wrap:wrap;margin-top:11px}
 .wk-mact button{flex:1;min-width:46%;border:1.5px solid var(--br2);background:#fff;border-radius:10px;padding:10px;font-size:12px;font-weight:800;color:var(--gd);cursor:pointer;font-family:inherit}
 .wk-consent{display:flex;gap:9px;align-items:flex-start;font-size:12px;color:var(--t2);line-height:1.45;cursor:pointer}
@@ -7916,7 +7921,7 @@ body.ob5-ckfull #page-tour-fixed{display:none !important}
 
       <div class="ob-left-footer">
         Made for South African farmers<br>
-        Works offline · Your accountant can open it too<br>
+        Works offline · Send your accountant the year-end pack<br>
         Saved privately to your own account
       </div>
     </div>
@@ -8243,7 +8248,7 @@ body.ob5-ckfull #page-tour-fixed{display:none !important}
   </div>
   <div class="sb-foot">
     <div class="offline"><div class="ot"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"><path d="M1.3 7.8C2.5 6.6 4 5.7 5.7 5.2"/><path d="M22.6 7.8C21.4 6.6 19.9 5.7 18.2 5.2"/><path d="M12 12a2 2 0 100 4 2 2 0 000-4z"/><path d="M5 12.5C6.3 11 8.4 10 12 10s5.7 1 7 2.5"/></svg><span data-t="offline.title">Offline Mode</span></div><div class="os"></div></div>
-    <div class="contact-card"><div class="contact-bar"><svg viewBox="0 0 40 24" width="60" style="opacity:.3"><circle cx="14" cy="12" r="8" fill="white"/><rect x="24" y="7" width="14" height="10" rx="3" fill="white"/></svg></div><div class="contact-body"><div class="ct">Need help?</div><div class="cs">Talk to a real person who understands farming.</div><div class="btn-contact" onclick="toast('Opening support...','info')">Contact Support</div></div></div>
+    <div class="contact-card"><div class="contact-bar"><svg viewBox="0 0 40 24" width="60" style="opacity:.3"><circle cx="14" cy="12" r="8" fill="white"/><rect x="24" y="7" width="14" height="10" rx="3" fill="white"/></svg></div><div class="contact-body"><div class="ct">Need help?</div><div class="cs">Write to us about anything in the app.</div><a class="btn-contact" id="sb-contact" href="mailto:support@agriinsightstech.com" onclick="return aiContactSupport(event)" style="display:block;text-decoration:none">Contact Support</a></div></div>
   </div>
 </aside>
 
@@ -11568,6 +11573,13 @@ body.ob5-ckfull #page-tour-fixed{display:none !important}
               <button type="button" id="set-partners-add" onclick="setPartnerAdd()" style="margin-top:4px;background:var(--gb);border:1px dashed var(--gp);border-radius:9px;padding:8px 12px;font-size:12px;font-weight:700;color:var(--gd);cursor:pointer;font-family:inherit">+ Add a partner</button>
               <div id="set-partners-warn" style="font-size:12px;line-height:1.5;margin-top:8px"></div>
             </div>
+            <div id="set-owner-wrap" style="margin-top:12px">   
+              <label for="set-ownerdob" id="set-ownerdob-lbl">Your date of birth</label>
+              <input type="date" id="set-ownerdob" style="max-width:220px">
+              <label for="set-medaid" id="set-medaid-lbl" style="display:block;margin-top:10px">People on your medical aid</label>
+              <select id="set-medaid" style="max-width:220px"><option value="0">None</option><option value="1">1 (just you)</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option></select>
+              <div id="set-owner-hint" style="font-size:12px;color:var(--t3);margin-top:4px">For your tax estimate: the 65+ rebate and medical aid credits.</div>
+            </div>
         </div>
         <div class="fg2">
           <div><label>Income tax number (SARS) <span class="set-ihint"><button type="button" class="set-i" onclick="setPop(this,event)" aria-label="What is this">i</button><span class="set-pop"><b>Your 10-digit SARS reference.</b> It's on any letter from SARS or on eFiling under 'My Profile'. We use it only to label the tax reports you export.</span></span></label><input id="set-taxno" placeholder="e.g. 1234567890"/></div>
@@ -12231,7 +12243,7 @@ body.ob5-ckfull #page-tour-fixed{display:none !important}
   },true);
 })();
 </script>
-<script src="app.8d0b1b82c911.js" charset="utf-8"></script>
+<script src="app.0760c03582c7.js" charset="utf-8"></script>
 
 
 <div class="imp-bg" id="imp-hub-bg">
@@ -12807,11 +12819,11 @@ body.ob5-ckfull #page-tour-fixed{display:none !important}
 </style>
 <div class="kdt-modal" id="kpi-modal" onclick="if(event.target===this)kpiClose()"><div class="kdt-card" id="kpi-card"></div></div>
 <div id="kpi-trail"></div>
-<script id="bg-grid-js" src="bg-grid.d9fba53cd93d.js" charset="utf-8"></script>
+<script id="bg-grid-js" src="bg-grid.26bea7316e88.js" charset="utf-8"></script>
 
 <script id="bmb-js" src="bmb.905e86762803.js" charset="utf-8"></script>
 
-<script id="kpi-detail-js" src="kpi-detail.9cea9025e760.js" charset="utf-8"></script>
+<script id="kpi-detail-js" src="kpi-detail.e6de599fce37.js" charset="utf-8"></script>
 
 <div class="simple-mode-badge" id="simple-badge">Simple View ON</div>
 <style id="v510-css">
@@ -13514,7 +13526,7 @@ window.AI_EMOJI_SET_CFG={"base":"img/emoji/","has":{"1f0cf":1,"1f1ea_1f1fa":1,"1
 
 </script>
 <script id="ob5-str-js" src="ob5-str.cf3b98f41cae.js" charset="utf-8"></script>
-<script id="ob5-js" src="ob5.dea99cd222a8.js" charset="utf-8"></script>
+<script id="ob5-js" src="ob5.641d3864e6b6.js" charset="utf-8"></script>
 
 <style id="sa520-css">
 .ln-seg3{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));width:100%!important;align-self:stretch}
@@ -13538,6 +13550,7 @@ window.AI_EMOJI_SET_CFG={"base":"img/emoji/","has":{"1f0cf":1,"1f1ea_1f1fa":1,"1
 .crop-kv2.fx3 .fx-btn{justify-self:start;padding:4px 9px}
 .ls-attn-row .fx-btn,.or-cmp .fx-btn,.or-lrow .fx-btn,.wk-citem .fx-btn{margin-left:6px}
 </style>
+<script src="app.5410e60524e4.js" charset="utf-8"></script>
 </body>
 </html>
 
