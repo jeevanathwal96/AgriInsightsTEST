@@ -842,7 +842,7 @@
     }).then(function (core) {
       _dataBump('sync');   /* -490 item 7: every server apply empties the derived-figure caches */
       // Replace the app's working data with the farm's real data.
-      if (window.ST) { ST.txns = (window.preservePendingTxns ? window.preservePendingTxns(core.txns || []) : (core.txns || [])); if (!(window.AI && AI.sync && AI.sync.isUnsent('recurring'))) ST.recurring = core.recurring || []; /* -489 F2: a budget edit this device has not sent yet (the budget lane is marked unsent) is the farmer's latest:
+      if (window.ST) { ST.txns = (window.preservePendingTxns ? window.preservePendingTxns(core.txns || [], core.readAt) : (core.txns || []));   /* -533 PH-023 */ if (!(window.AI && AI.sync && AI.sync.isUnsent('recurring'))) ST.recurring = core.recurring || []; /* -489 F2: a budget edit this device has not sent yet (the budget lane is marked unsent) is the farmer's latest:
          keep it - the catch-up below sends it - instead of loading the server's older copy over it, which the catch-up
          then sent back. provPaid and taxPaid ride the same save, so they are kept with it. Same rule as recurring. */
       var _bgtUnsent = !!(window.AI && AI.sync && AI.sync.isUnsent('budget'));
@@ -968,7 +968,7 @@
         /* Never load over an area that still has something unsent on this device. */
         var _unsent = function (a) { try { return !!(AI.sync && AI.sync.isUnsent(a)); } catch (e) { return false; } };
         var _mk = {};   /* -529 SA-041: the areas this load applied from the server - their savers then start knowing it */
-        try { if (window.ST_LS && ls && !_unsent('livestock')) { var _lsHas = ((ls.herds&&ls.herds.length)||(ls.camps&&ls.camps.length)||(ls.animals&&ls.animals.length)); var _lsLoc = ((ST_LS.herd&&ST_LS.herd.length)||(ST_LS.camps&&ST_LS.camps.length)); if (_lsHas || !_lsLoc) { _mk.livestock = 1; ST_LS.camps = ls.camps || []; _bmbKeepLocal(ls.herds, ST_LS.herd, 'herds'); ST_LS.herd = ls.herds || []; if (ls.benchmarks) ST_LS.benchmarks = ls.benchmarks; ST_LS.moves = ls.moves || []; ST_LS.treatments = ls.treatments || []; ST_LS.removedTreatments = ls.removedTreatments || []; ST_LS.animals = ls.animals || []; ST_LS.health = ls.health || []; ST_LS.breedings = ls.breedings || []; /* Herds whose stored count did not yet include a move recorded elsewhere - the phone at a gate, or another desktop. load.livestock has already folded those moves in, so the figure on screen is the one the ledger supports; this is what the farmer gets told about it, on the Dashboard. */ ST_LS._stockRecon = (ls.stockRecon && ls.stockRecon.length) ? ls.stockRecon : null; } } } catch (e) { console.error('livestock apply', e); }
+        try { if (window.ST_LS && ls && !_unsent('livestock')) { var _lsHas = ((ls.herds&&ls.herds.length)||(ls.camps&&ls.camps.length)||(ls.animals&&ls.animals.length)); var _lsLoc = ((ST_LS.herd&&ST_LS.herd.length)||(ST_LS.camps&&ST_LS.camps.length)); if (_lsHas || !_lsLoc) { _mk.livestock = 1; ST_LS.camps = ls.camps || []; _bmbKeepLocal(ls.herds, ST_LS.herd, 'herds'); ST_LS.herd = ls.herds || []; if (ls.benchmarks) ST_LS.benchmarks = ls.benchmarks; ST_LS.moves = ls.moves || []; ST_LS.treatments = ls.treatments || []; if (window.aiSeenPut) { aiSeenPut('livestock_moves', ST_LS.moves, 'id'); aiSeenPut('livestock_treatments', ST_LS.treatments, 'id'); aiSeenPut('livestock_health', ls.health || [], 'id'); }   /* -533 PH-023 */ ST_LS.removedTreatments = ls.removedTreatments || []; ST_LS.animals = ls.animals || []; ST_LS.health = ls.health || []; ST_LS.breedings = ls.breedings || []; /* Herds whose stored count did not yet include a move recorded elsewhere - the phone at a gate, or another desktop. load.livestock has already folded those moves in, so the figure on screen is the one the ledger supports; this is what the farmer gets told about it, on the Dashboard. */ ST_LS._stockRecon = (ls.stockRecon && ls.stockRecon.length) ? ls.stockRecon : null; } } } catch (e) { console.error('livestock apply', e); }
         try { if (window.ST_CROP && cr && !_unsent('crops')) { var _crHas = ((cr.lands&&cr.lands.length)||(cr.events&&cr.events.length)||(cr.inputs&&cr.inputs.length)); var _crLoc = ((ST_CROP.lands&&ST_CROP.lands.length)||(ST_CROP.events&&ST_CROP.events.length)); if (_crHas || !_crLoc) { _mk.crops = 1; ST_CROP.lands = cr.lands || []; ST_CROP.events = cr.events || []; ST_CROP.inputs = cr.inputs || []; ST_CROP.removed = cr.removed || []; if (cr.season) ST_CROP.season = cr.season; if (cr.compliance) ST_CROP.compliance = cr.compliance; } } } catch (e) { console.error('crops apply', e); }
         try { if (window.ST_FRUIT && orc && !_unsent('orchard')) { var _orcHas = (orc.blocks && orc.blocks.length); var _locHas = (ST_FRUIT.blocks && ST_FRUIT.blocks.length); if (_orcHas || !_locHas) { _mk.orchard = 1; _bmbKeepLocal(orc.blocks, ST_FRUIT.blocks, 'orchard'); ST_FRUIT.blocks = orc.blocks || []; ST_FRUIT.pricing = orc.pricing || {}; ST_FRUIT.sprayDiary = orc.sprayDiary || {}; ST_FRUIT.removedSprays = orc.removedSprays || []; ST_FRUIT.harvest = orc.harvest || []; ST_FRUIT.removedHarvest = orc.removedHarvest || []; if (orc.comply) ST_FRUIT.comply = orc.comply; try{ if(window.orComplyEnsure) orComplyEnsure(); }catch(_){} if (orc.market) ST_FRUIT.market = orc.market; if (typeof window.orRebuildPhi === 'function') { try { window.orRebuildPhi(); } catch (_) {} } } } } catch (e) { console.error('orchard apply', e); }
         try { if (window.ST_PLAN && !_unsent('plan')) { var _plHas = (pl && ((pl.crops&&pl.crops.length)||(pl.events&&pl.events.length))); var _plLoc = ((ST_PLAN.crops&&ST_PLAN.crops.length)||(ST_PLAN.events&&ST_PLAN.events.length)); if (pl && (_plHas || !_plLoc)) { _mk.plan = 1; _bmbKeepLocal(pl.crops, ST_PLAN.crops, 'plan'); ST_PLAN.crops = pl.crops || []; ST_PLAN.events = pl.events || []; ST_PLAN.fromBackend = true; if (typeof window.planSyncToCurrentYear === 'function') { try { window.planSyncToCurrentYear(); } catch (_) {} } } else if (!pl && typeof window.cropInitialPlanSync === 'function') { try { window.cropInitialPlanSync(true); } catch (_) {} } } } catch (e) { console.error('plan apply', e); }
@@ -1007,6 +1007,16 @@
               _mk.rain = 1;   /* -530 */
               if (typeof renderRainfall === 'function' && document.getElementById('pg-rainfall')) { try { renderRainfall(); } catch (e2) {} }
               if (typeof rnDashSync === 'function') { try { rnDashSync(); } catch (e3) {} }
+              if (window.aiSeenPut) aiSeenPut('rainfall_readings', ST_RAIN.log || [], 'id');   /* -533 PH-023 */
+            }
+            /* -533 PH-023: this device has its own book - take in the server's new readings and drop the ones it lost (deleted on
+               the phone), as the repull does; readings the server never had (this device's, satellite fill) stay. */
+            else if (_rnLoc && typeof window._aiMergeDrop === 'function') {
+              var _rg = window._aiMergeDrop(ST_RAIN, 'log', rn.log || [], 'id', 'rainfall_readings');
+              if (_rg.added || _rg.gone) {
+                if (typeof renderRainfall === 'function' && document.getElementById('pg-rainfall')) { try { renderRainfall(); } catch (e2) {} }
+                if (typeof rnDashSync === 'function') { try { rnDashSync(); } catch (e3) {} }
+              }
             }
           }
         } catch (e) { console.error('rainfall hydrate', e); }
@@ -1053,8 +1063,15 @@
         /* Same shape as every other module above: the server wins when it has rows, and
            local is kept when it does not, so a farm that has never synced these is not
            emptied by a load that legitimately returns nothing. */
-        try { if (window.ST_FUEL && Array.isArray(fu) && !_unsent('fuel') && (fu.length || !(ST_FUEL.issues && ST_FUEL.issues.length))) { ST_FUEL.issues = fu; _mk.fuel = 1; } } catch (e) { console.error('fuel apply', e); }
-        try { if (window.ST && Array.isArray(dc) && !_unsent('documents') && (dc.length || !(ST.docs && ST.docs.length))) { ST.docs = dc; _mk.documents = 1; } if (typeof aiDocsSettle === 'function') aiDocsSettle(); } catch (e) { console.error('documents apply', e); }
+        try { if (window.ST_FUEL && Array.isArray(fu) && !_unsent('fuel')) {
+          if (fu.length || !(ST_FUEL.issues && ST_FUEL.issues.length)) { ST_FUEL.issues = fu; _mk.fuel = 1; if (window.aiSeenPut) aiSeenPut('fuel_issues', fu, 'id'); }
+          /* -533 PH-023: the server has none - drop what it had before and lost (the last entry deleted on the phone); keep what it never had */
+          else if (window.aiDropGone) { var _gF = aiDropGone('fuel_issues', ST_FUEL.issues, fu, 'id'); if (_gF.gone) { ST_FUEL.issues = _gF.rows; if (!_gF.rows.length) _mk.fuel = 1; } }
+        } } catch (e) { console.error('fuel apply', e); }
+        try { if (window.ST && Array.isArray(dc) && !_unsent('documents')) {
+          if (dc.length || !(ST.docs && ST.docs.length)) { ST.docs = dc; _mk.documents = 1; if (window.aiSeenPut) aiSeenPut('farm_documents', dc, 'no'); }
+          else if (window.aiDropGone) { var _gD = aiDropGone('farm_documents', ST.docs, dc, 'no'); if (_gD.gone) { ST.docs = _gD.rows; if (!_gD.rows.length) _mk.documents = 1; } }   /* -533 PH-023 */
+        } if (typeof aiDocsSettle === 'function') aiDocsSettle(); } catch (e) { console.error('documents apply', e); }
         /* The settings that used to live only in localStorage. The scalars rode in on the
            generic key-copy just above; these four belong to other objects, so they are
            applied by hand. Underscore-prefixed on the profile object to keep them off ST. */
@@ -1080,6 +1097,14 @@
         try { if (typeof window.saveState === 'function') window.saveState(); } catch (e) {}
         /* -463: the farm is this farm's now, not the demo's - the tax figures the phone reads
            may be written from here on. */
+        /* -533 (live check 1 Dec): the forecast's link to Planning ran only at boot, on this device's old copy, and again only on
+           the next edit - so the server's forecast, a month behind on the 1st, was shown on the Dashboard and sent to the phone
+           (home_money: -R1,55m saved, -R1,29m once anything changed). Link it now, on the farm as loaded, before the phone's
+           figures are queued; a change saves the forecast once (nothing changes, nothing is written). */
+        try { if (typeof window.fcSync === 'function') { try { if (window._FC && _FC.memo) _FC.memo.sig = null; } catch (e1) {}
+          /* the server's copy has landed (that is what the view-only hold waits for), so this link may run under it */
+          var _vo = window.__AI_VIEW_ONLY, _fch; window.__AI_VIEW_ONLY = false; try { _fch = window.fcSync('load'); } finally { window.__AI_VIEW_ONLY = _vo; }
+          if (_fch && _fch.length) { try { if (window.AI_MEMO) AI_MEMO.s = null; } catch (e2) {} try { if (typeof window.fcNoteShow === 'function') window.fcNoteShow(_fch); } catch (e3) {} window.__AI_FC_LOAD = _fch.length; if (typeof window.bgtQueueSave === 'function') window.bgtQueueSave(); } } } catch (e) { console.error('forecast link on load', e); }
         try { window.__AI_HYDRATED_AT = Date.now(); if (typeof window.taxPlanQueue === 'function') window.taxPlanQueue(); } catch (e) {}
         try { if (typeof window.homeMoneyQueue === 'function') window.homeMoneyQueue(); } catch (e) {}   /* -469: the phone's Home profit */
       }).catch(function (e) { console.error('Relational hydrate failed:', e); });

@@ -1310,6 +1310,7 @@
     capsReady() { return _capsP ? _capsP.then(_noop, _noop) : Promise.resolve(); },
     async financeCore(farmId) {
       if (!farmId) throw new Error('No active farm');
+      const _readAt = Date.now();   /* -533 PH-023 (UK -468): when this read began, so the merge can tell a row deleted elsewhere from one synced during the read */
       /* -490 (B9 item 4): the categories, the column probe, the import records and the four list
          reads go out together - none of them needs another's answer. Two orders are kept:
            · the farms row's column list is built from CAN_* flags, so it waits for the probe;
@@ -1388,6 +1389,7 @@
         categories: catMaps.list,
         batches:    impBatches,
         txns:       (txn.data || []).map(dbToApp),
+        readAt:     _readAt,
         budgets:    bObj,
         provPaid:   provPaid,
         taxPaid:    taxPaid,
@@ -2190,6 +2192,7 @@
         const e=(await client().from('fuel_issues')
           .upsert(issues.map(function(f){ return fuelToDb(f,fid); }),{onConflict:'farm_id,local_id'})).error;
         if(e){ console.warn('Fuel log not saved online yet — run removal_certificate_schema.sql in Supabase. ('+(e.message||e)+')'); return false; }
+        try{ if(global.aiSeenAdd) global.aiSeenAdd('fuel_issues', issues.map(function(f){ return f && f.id; })); }catch(_e){}   /* -533 PH-023: on the server now */
       }
       _fuelSnap=snap; return true;
     }
@@ -2242,6 +2245,7 @@
           const e2=(await client().from('rainfall_readings')
             .upsert(own.map(function(x){ return rainReadToDb(x,fid); }),{onConflict:'farm_id,local_id'})).error;
           if(e2){ console.warn(warn+' ('+(e2.message||e2)+')'); return false; }
+          try{ if(global.aiSeenAdd) global.aiSeenAdd('rainfall_readings', own.map(function(x){ return x && x.id; })); }catch(_e){}   /* -533 PH-023 */
         }
       }
       _rainSnap=snap; return true;
@@ -2384,6 +2388,7 @@
         /* A missing migration must not take the whole save down with it — the
            certificate is already on the device and can be re-pushed later. */
         if(e){ console.warn('Documents not saved online yet — run removal_certificate_schema.sql in Supabase. ('+(e.message||e)+')'); return false; }
+        try{ if(global.aiSeenAdd) global.aiSeenAdd('farm_documents', own.map(function(d){ return d && d.no; })); }catch(_e){}   /* -533 PH-023 */
       }
       _docSnap=snap; return true;
     }
