@@ -1402,6 +1402,31 @@
         }))
       };
     },
+    /* -536: the tab's repull asks which transactions the server holds now - the id and client_uid of each, nothing else - so a
+       sale deleted on the phone leaves this tab without a reload. Rows it has not seen are then read in full (txnsByKeys). */
+    async txnKeys(farmId) {
+      farmId = farmId || farm.active();
+      if (!farmId) throw new Error('No active farm');
+      const readAt = Date.now();
+      const { data, error } = await selectAll(() => client().from('transactions').select('id,client_uid').eq('farm_id', farmId).order('id'));
+      if (error) throw error;
+      return { keys: data || [], readAt: readAt };
+    },
+    async txnsByKeys(farmId, cuids, ids) {
+      farmId = farmId || farm.active();
+      const out = [];
+      const read = async function (col, list) {
+        list = (list || []).filter(function (x) { return x != null && x !== ''; });
+        for (let i = 0; i < list.length; i += 100) {
+          const { data, error } = await client().from('transactions').select('*').eq('farm_id', farmId).in(col, list.slice(i, i + 100));
+          if (error) throw error;
+          (data || []).forEach(function (r) { out.push(dbToApp(r)); });
+        }
+      };
+      await read('client_uid', cuids);
+      await read('id', ids);   /* rows made before client_uid existed have only their id */
+      return out;
+    },
     async assets(farmId) {
       farmId = farmId || farm.active();
       const { data, error } = await selectAll(() => client().from('assets').select('*').eq('farm_id', farmId).order('created_at'));
