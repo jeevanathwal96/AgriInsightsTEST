@@ -14,18 +14,18 @@
  */
 'use strict';
 
-var APP_VERSION = '2026-12-03-536';   /* -536 = the repull takes out a transaction deleted on the phone; the language is kept at once */
+var APP_VERSION = '2026-12-03-537';   /* -537 = a language switch re-sends the phone's Home bill list */   /* -536 = the repull takes out a transaction deleted on the phone; the language is kept at once */
 /* -535 (was the version before) = the budget's VAT settles with no saved Spreadsheet (worked-out VAT is not a typed target) */
 /* -534 (was the version before) = derived figures follow a drop/repull (VAT after the forecast link, charts, the screen in use) */
 /* was: */ //   /* -533 = phone readiness desktop half (UK -468/-468a): PH-023 deleted-elsewhere rows dropped and not re-pushed, PH-025 Remove this phone, phone figures resent after a drop, forecast linked on load, Afrikaans check holds the language save */ /* was: 2026-11-30-532 */   /* -532 = the profit verdict (SA-005 option a, UK -467 rule) */   /* -531 = one edit, one write (loans and workers savers) */   /* -530 = the four -529 follow-ups */   /* -529 = the UK-port pack (19 items, all A) */   /* -528 = date boxes blank unless marked data-today */   /* -527 = the 6 P3s (owner sign-off 29 Nov 2026, all A), ai-data ?v=89, ai-auth ?v=62 */ /* was: 2026-11-29-526 -526 = 12 P2s (owner sign-off 29 Nov 2026), ai-data ?v=89, ai-auth ?v=62 */ /* was: 2026-11-29-525 */   /* -525 = the 15 P1s (owner sign-off 29 Nov 2026), ai-data ?v=88 */ /* was: 2026-11-28-524 */   /* -524 = SA-001 amounts + SA-002 Part A VAT (ai-data ?v=87) + SA-038 livestock opening stock */ /* was: 2026-11-26-523 */ //   /* -523 = live -522 + the sample-farm guard (ai-auth ?v=61) */ /* was: 2026-11-24-522 */
-var BUILD = '10834b6e32';   /* dist build (build-dist.mjs): the hashed scripts below */
+var BUILD = 'e81a0d90b2';   /* dist build (build-dist.mjs): the hashed scripts below */
 var CACHE = 'agriinsights-' + APP_VERSION + '-' + BUILD;
 
 /* App shell precached on install. The ?v=-suffixed JS is intentionally left to
  * runtime caching so the existing ?v= cache-busting keeps working untouched. */
 var PRECACHE = [
   './',
-  './app.71b0dcebb56a.js',
+  './app.c8074c465c97.js',
   './bg-grid.e449db57305e.js',
   './bmb.905e86762803.js',
   './kpi-detail.f6ea9c6f5aec.js',
