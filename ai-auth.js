@@ -930,6 +930,7 @@
           }
         } catch (e) { console.error('Loan hydrate failed:', e); }
         _bmbPushNow('loans');   /* -495 */
+        try { if (AI.sync && AI.sync.notLaid && AI.sync.isUnsent('loans')) AI.sync.notLaid('loans'); } catch (e) {}   /* -538 */
         /* -530: the loans saver starts knowing what the server holds (Loans re-saved every facility on its first draw). */
         try { if (window.ST_LOANS && loanData && !(AI.sync && AI.sync.isUnsent('loans')) && AI.markLoaded) AI.markLoaded({ loans: 1 }); } catch (e) {}
       }).catch(function (e) { console.error('Asset/loan load failed:', e); });
@@ -961,7 +962,9 @@
         /* The rain book, so a farmer on a new device does not open an empty one.
            Never fatal: the tables may not exist yet on an older project. */
         (AI.load.rainfall ? _earlyGet('rain', function () { return AI.load.rainfall(fid); }).catch(function () { return null; }) : Promise.resolve(null))
-      ]).then(function (r) {
+      ]).then(function (r) {   /* -538: the last record of its kind, deleted on another device, leaves this one too */
+        return (AI.sync && AI.sync.settleDeleted) ? AI.sync.settleDeleted({ livestock: r[0], crops: r[1], orchard: r[2], workers: r[4] }).catch(function (e) { console.warn('deleted records', e); }).then(function () { return r; }) : r;
+      }).then(function (r) {
         _dataBump('sync');
         var ls = r[0], cr = r[1], orc = r[2], pl = r[3], wk = r[4], pf = r[5], coop = r[6],
             fu = r[7], dc = r[8], rl = r[9], rn = r[10];
@@ -1007,13 +1010,14 @@
               _mk.rain = 1;   /* -530 */
               if (typeof renderRainfall === 'function' && document.getElementById('pg-rainfall')) { try { renderRainfall(); } catch (e2) {} }
               if (typeof rnDashSync === 'function') { try { rnDashSync(); } catch (e3) {} }
-              if (window.aiSeenPut) aiSeenPut('rainfall_readings', ST_RAIN.log || [], 'id');   /* -533 PH-023 */
+              if (window.aiSeenPut) { aiSeenPut('rainfall_readings', ST_RAIN.log || [], 'id'); aiSeenPut('rainfall_gauges', ST_RAIN.gauges || [], 'id'); }   /* -533 PH-023 */
             }
             /* -533 PH-023: this device has its own book - take in the server's new readings and drop the ones it lost (deleted on
                the phone), as the repull does; readings the server never had (this device's, satellite fill) stay. */
             else if (_rnLoc && typeof window._aiMergeDrop === 'function') {
-              var _rg = window._aiMergeDrop(ST_RAIN, 'log', rn.log || [], 'id', 'rainfall_readings');
-              if (_rg.added || _rg.gone) {
+              var _rg = window._aiMergeDrop(ST_RAIN, 'log', rn.log || [], 'id', 'rainfall_readings'), _rgg = window._aiMergeDrop(ST_RAIN, 'gauges', rn.gauges || [], 'id', 'rainfall_gauges');
+              if (AI.sync && AI.sync.rainHeld) AI.sync.rainHeld();   /* -538 */
+              if (_rg.added || _rg.gone || _rgg.added || _rgg.gone) {
                 if (typeof renderRainfall === 'function' && document.getElementById('pg-rainfall')) { try { renderRainfall(); } catch (e2) {} }
                 if (typeof rnDashSync === 'function') { try { rnDashSync(); } catch (e3) {} }
               }
@@ -1093,6 +1097,8 @@
         } catch (e) { console.error('rules apply', e); }
         /* -529 SA-041: the savers learn what the server holds for each area this load applied, so opening a page writes
            nothing. Not when the load healed repeated copies: those areas must save once, so the server drops the extras. */
+        /* -538: an area with something unsent kept its own copy: the savers go on comparing with what that copy came from */
+        try { if (AI.sync && AI.sync.notLaid) ['livestock', 'crops', 'orchard', 'plan', 'workers', 'fuel', 'documents', 'rules'].forEach(function (a) { if (_unsent(a)) AI.sync.notLaid(a); }); } catch (e) {}
         try { var _hl = (AI.load && AI.load.healed) ? AI.load.healed() : {}; if (AI.markLoaded && !Object.keys(_hl || {}).length) AI.markLoaded(_mk); } catch (e) {}
         try { if (typeof window.saveState === 'function') window.saveState(); } catch (e) {}
         /* -463: the farm is this farm's now, not the demo's - the tax figures the phone reads
