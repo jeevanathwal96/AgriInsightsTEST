@@ -757,6 +757,7 @@
   function hydrate(opts) {
     opts = opts || {};
     _early = null;
+    try { if (window.AI && AI.sync && AI.sync.loadStart) AI.sync.loadStart(); } catch (e) {}   /* -539 */
     var isNewFarm = false, needOnboarding = false, activeRow = null;
     /* Deciding "this is a brand-new user" is the single most destructive call in the
        sign-in path: get it wrong and the farmer is handed an empty farm while their
@@ -929,8 +930,8 @@
             }
           }
         } catch (e) { console.error('Loan hydrate failed:', e); }
+        try { if (AI.sync && AI.sync.settleLoad) AI.sync.settleLoad({ loans: loanData }); } catch (e) {}   /* -539: before the push below, which marks areas unsent */
         _bmbPushNow('loans');   /* -495 */
-        try { if (AI.sync && AI.sync.notLaid && AI.sync.isUnsent('loans')) AI.sync.notLaid('loans'); } catch (e) {}   /* -538 */
         /* -530: the loans saver starts knowing what the server holds (Loans re-saved every facility on its first draw). */
         try { if (window.ST_LOANS && loanData && !(AI.sync && AI.sync.isUnsent('loans')) && AI.markLoaded) AI.markLoaded({ loans: 1 }); } catch (e) {}
       }).catch(function (e) { console.error('Asset/loan load failed:', e); });
@@ -1041,6 +1042,7 @@
                stale copy on ST and write it to localStorage on every save. */
             var _lang0 = ST.lang;
             Object.keys(pf).forEach(function (k) { if (k.charAt(0) !== '_' && pf[k] != null) ST[k] = pf[k]; });
+            if (pf._vatNone) { ST.vatRegistered = null; if (window.FARM) FARM.vat = false; }   /* -539: nobody has answered VAT for this farm: it was the sample's "yes" */
             /* -513e F7: the farm's language (farms.lang) is the farmer's - show the app in it */
             try { if ((pf.lang === 'af' || pf.lang === 'en') && pf.lang !== _lang0 && typeof window.applyLang === 'function') { ST.lang = _lang0; window.applyLang(pf.lang); } } catch (e) {}
             if (window.FARM) {
@@ -1048,6 +1050,7 @@
               if (pf.ownerName  != null) FARM.owner = pf.ownerName;
               if (pf.farmHa     != null) FARM.ha    = Number(pf.farmHa) || 0;
               if (pf.vatRegistered != null) FARM.vat = !!pf.vatRegistered;
+              try { if (typeof window.applyFarmTypeVisibility === 'function') window.applyFarmTypeVisibility(); } catch (e) {}   /* -539: the farm's own answer has just loaded */
               if (pf.vatNumber  != null) FARM.vatNo = pf.vatNumber;
               if (pf.taxNumber  != null) FARM.taxNo = pf.taxNumber;
             }
@@ -1087,6 +1090,7 @@
             if (pf._planHedge  && window.ST_PLAN)    ST_PLAN.hedge     = pf._planHedge;
           }
         } catch (e) { console.error('settings apply', e); }
+        try { if (AI.sync && AI.sync.settleLoad) AI.sync.settleLoad({ livestock: ls, crops: cr, orchard: orc, plan: pl, workers: wk, fuel: fu, documents: dc, rules: rl }); } catch (e) {}   /* -539: before the push below, which marks areas unsent */
         _bmbPushNow();   /* -495: the one-time push of Planning's own fields */
         /* Filing rules. null means the table is not there, so the device keeps its own —
            only an actual array replaces them. Repointed through CAT_MERGES afterwards so a
@@ -1097,8 +1101,6 @@
         } catch (e) { console.error('rules apply', e); }
         /* -529 SA-041: the savers learn what the server holds for each area this load applied, so opening a page writes
            nothing. Not when the load healed repeated copies: those areas must save once, so the server drops the extras. */
-        /* -538: an area with something unsent kept its own copy: the savers go on comparing with what that copy came from */
-        try { if (AI.sync && AI.sync.notLaid) ['livestock', 'crops', 'orchard', 'plan', 'workers', 'fuel', 'documents', 'rules'].forEach(function (a) { if (_unsent(a)) AI.sync.notLaid(a); }); } catch (e) {}
         try { var _hl = (AI.load && AI.load.healed) ? AI.load.healed() : {}; if (AI.markLoaded && !Object.keys(_hl || {}).length) AI.markLoaded(_mk); } catch (e) {}
         try { if (typeof window.saveState === 'function') window.saveState(); } catch (e) {}
         /* -463: the farm is this farm's now, not the demo's - the tax figures the phone reads
